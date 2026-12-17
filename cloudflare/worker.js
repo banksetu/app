@@ -2347,6 +2347,56 @@ async function licensePublicKey(env) {
   return cachedLicensePublicKey;
 }
 
+async function handleOneClickGoogle(request, env, actor, route) {
+  const settingsPath = workspaceBankSettingsPath(actor);
+  if (!settingsPath) {
+    return json({ error: "Only Master Admin or Client Admin can manage Google connections." }, 403);
+  }
+  if (route === "/one-click-google-disconnect") {
+    await firestoreRequest(env, settingsPath + "?updateMask.fieldPaths=spreadsheetId&updateMask.fieldPaths=photoFolderId&updateMask.fieldPaths=googleEmail&updateMask.fieldPaths=oneClickConnected&updateMask.fieldPaths=updatedAt&updateMask.fieldPaths=updatedBy", {
+      method: "PATCH",
+      body: JSON.stringify({
+        fields: encodeFields({
+          spreadsheetId: "",
+          photoFolderId: "",
+          googleEmail: "",
+          oneClickConnected: false,
+          updatedAt: new Date().toISOString(),
+          updatedBy: actor.uid,
+        }),
+      }),
+    });
+    return json({ success: true, disconnected: true });
+  }
+
+  const body = await request.json().catch(() => ({}));
+  const spreadsheetId = String(body.spreadsheetId || "").trim();
+  const photoFolderId = String(body.photoFolderId || "").trim();
+  const googleEmail = String(body.googleEmail || "").trim();
+  if (!/^[A-Za-z0-9_-]{20,120}$/.test(spreadsheetId) || !/^[A-Za-z0-9_-]{20,120}$/.test(photoFolderId)) {
+    return json({ error: "Invalid Google Sheet or Folder ID." }, 400);
+  }
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(googleEmail)) {
+    return json({ error: "Invalid Google account email." }, 400);
+  }
+  await firestoreRequest(env, settingsPath + "?updateMask.fieldPaths=spreadsheetId&updateMask.fieldPaths=photoFolderId&updateMask.fieldPaths=googleEmail&updateMask.fieldPaths=connectionMode&updateMask.fieldPaths=oneClickConnected&updateMask.fieldPaths=connectedAt&updateMask.fieldPaths=updatedAt&updateMask.fieldPaths=updatedBy", {
+    method: "PATCH",
+    body: JSON.stringify({
+      fields: encodeFields({
+        spreadsheetId,
+        photoFolderId,
+        googleEmail,
+        connectionMode: "one-click-oauth",
+        oneClickConnected: true,
+        connectedAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+        updatedBy: actor.uid,
+      }),
+    }),
+  });
+  return json({ success: true, connected: true, spreadsheetId, photoFolderId, googleEmail });
+}
+
 export default {
   async scheduled(_event, env) {
     const results=await Promise.allSettled([supportMedia.purgeExpired(env),(async()=>{
@@ -2383,6 +2433,7 @@ export default {
         "/save-bank-format-mapping", "/save-workspace-bank-settings", "/layout-private-read", "/layout-private-save", "/layout-sync-index", "/layout-sync-download", "/layout-sync-publish", "/submit-layout-template", "/review-layout-template", "/list-layout-templates", "/get-workspace-layout-selection", "/set-workspace-layout-selection", "/presence-heartbeat", "/master-system-status",
         "/license-public", "/license-inquiry", "/license-me", "/license-my-requests", "/license-admin-settings", "/license-save-settings", "/license-admin-list", "/license-admin-inquiry-status", "/license-admin-history", "/license-admin-assign", "/license-admin-change", "/license-admin-demo", "/license-admin-demo-convert", "/license-request-change", "/license-admin-decision", "/license-admin-email-retry", "/license-admin-delete-request", "/license-admin-state",
         "/push-register", "/push-unregister", "/push-sync-event", "/push-test", "/afsm-confirmation", "/support-message-send", "/support-media-send", "/support-media-read", "/support-media-reply", "/support-conversation-delete",
+        "/one-click-google-connect", "/one-click-google-disconnect",
       ];
       if (!supportedRoutes.includes(route)) {
         return json({ error: "Not found." }, 404, cors);
@@ -2404,7 +2455,9 @@ export default {
       }
       if (actor?.error) return new Response(actor.error.body, { status: actor.error.status, headers: { ...Object.fromEntries(actor.error.headers), ...cors } });
       const migratedRoutes = ["/afsm-confirmation", "/create-client", "/create-client-invite", "/get-google-setup", "/save-google-setup", "/save-client-registration", "/bootstrap-master-owner", "/get-offline-session", "/connect-option-b", "/configure-tenant-data", "/save-bank-format-template", "/save-bank-format-mapping", "/save-workspace-bank-settings", "/layout-private-read", "/layout-private-save", "/layout-sync-index", "/layout-sync-download", "/layout-sync-publish", "/submit-layout-template", "/review-layout-template", "/list-layout-templates", "/get-workspace-layout-selection", "/set-workspace-layout-selection", "/presence-heartbeat", "/master-system-status"];
-      const result = route.startsWith("/license-")
+      const result = route === "/one-click-google-connect" || route === "/one-click-google-disconnect"
+        ? await handleOneClickGoogle(request, env, actor, route)
+        : route.startsWith("/license-")
         ? await handleLicensing(request, env, actor, route, context)
         : route === '/support-conversation-delete'
         ? await deleteSupportConversation(request,env,actor)

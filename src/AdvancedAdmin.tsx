@@ -23,6 +23,7 @@ import {
 
 import { auth, db } from "./firebase";
 import ClientGoogleSetup from "./ClientGoogleSetup";
+import OneClickGoogleConnect from "./OneClickGoogleConnect";
 import { getTenantApiUrl, removeTenantApiUrl, setTenantApiUrl, tenantSettingsPath, tenantSettingsWriteMetadata } from "./tenantApi";
 import { CLIENT_BRIDGE_DOWNLOAD_URL } from "./core/clientBridge";
 declare const __APP_VERSION__: string;
@@ -961,6 +962,14 @@ function ConnectionSettings({ allowConnectionSettings = false, isMasterOwner = f
         <p style={styles.securityText}>Firebase handles administrator sign-in and workspace permissions.</p>
         <div style={styles.savedBox}><span style={styles.savedLabel}>{auth.currentUser ? "CONNECTED" : "SIGN-IN REQUIRED"}</span><span style={styles.savedUrl}>{auth.app.options.projectId}</span></div>
       </section>}
+
+      {isMasterOwner && (
+        <OneClickGoogleConnect
+          roleLabel="Master Admin"
+          workspaceName="Master Workspace"
+          locked={!unlocked}
+        />
+      )}
 
       {allowConnectionSettings && <section style={styles.card}>
 

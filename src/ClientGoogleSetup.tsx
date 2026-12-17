@@ -1,3 +1,4 @@
+import OneClickGoogleConnect from "./OneClickGoogleConnect";
 import OptionBConnection from "./OptionBConnection";
 import { useEffect, useState } from "react";
 import { auth } from "./firebase";
@@ -217,7 +218,30 @@ export default function ClientGoogleSetup({ enabled, placement = "onboarding", c
       <p style={copyStyle}>Save your bank and branch details, then connect your own Sheet and Drive folder below. Existing Google connections remain available.</p>
       {placement==='onboarding'&&<>{wizardStep>0&&wizardStep<3&&<button type="button" style={buttonStyle} disabled={savingRegistration||connecting} onClick={()=>setWizardStep(wizardStep-1)}>Back</button>}<h3 style={{color:"var(--app-dark-text, #eef7f7)"}}>Welcome to Bank Setu · Step {wizardStep+1} of 4</h3><nav aria-label="Registration progress" style={{display:'flex',gap:10,flexWrap:'wrap'}}>{['Your Details','Bank Info','Google Setup','Complete'].map((label,index)=><span key={label} aria-current={wizardStep===index?'step':undefined} style={{padding:'9px 14px',borderRadius:9,background:wizardStep===index?'#6862e4':'#173b47',color:"var(--app-dark-text, #fff)"}}>{index+1}. {label}</span>)}</nav></>}
       {placement==='onboarding'&&wizardStep===0&&<form style={registrationForm} onSubmit={event=>{event.preventDefault();setDetailsPreview(true);}}><label style={registrationLabel}>Full Name<input required maxLength={120} style={registrationInput} value={registration.operatorName} onChange={event=>setRegistration({...registration,operatorName:event.target.value})}/></label><label style={registrationLabel}>Email Address<input readOnly style={registrationInput} value={auth.currentUser?.email||''}/></label><label style={registrationLabel}>Mobile Number (optional)<input type="tel" maxLength={20} pattern="[+0-9 ()-]{7,20}" style={registrationInput} value={registration.mobile} onChange={event=>setRegistration({...registration,mobile:event.target.value})}/></label><button type="submit" style={buttonStyle}>Next — Preview</button>{detailsPreview&&<div style={{gridColumn:'1 / -1'}}><h4>Review Your Details</h4><p>{registration.operatorName} · {auth.currentUser?.email} · {registration.mobile||'Mobile not supplied'}</p><button type="button" style={buttonStyle} onClick={()=>{setDetailsPreview(false);setWizardStep(1);}}>Confirm &amp; Continue to Bank Info</button></div>}</form>}
-      {(placement==='manage'||wizardStep===2)&&<OptionBConnection tenantId={config?.tenantId || ""} disabled={!registrationSaved || workspaceStatus !== "active"} onConnected={placement==='onboarding'?finishSetup:undefined}/>}
+      {(placement==='manage'||wizardStep===2)&&<>
+        <OneClickGoogleConnect
+          roleLabel="Client Admin"
+          workspaceName={registration.bankName || config?.bankName}
+          oauthClientId={config?.oauthClientId}
+          initialState={{
+            connected: Boolean(config?.spreadsheetId && config?.photoFolderId),
+            googleEmail: config?.googleEmail || "",
+            spreadsheetId: config?.spreadsheetId || "",
+            photoFolderId: config?.photoFolderId || "",
+          }}
+          disabled={!registrationSaved || workspaceStatus !== "active"}
+          onConnected={async (state) => {
+            setConfig((current) => current ? { ...current, hasWorkspace: true, spreadsheetId: state.spreadsheetId, photoFolderId: state.photoFolderId, googleEmail: state.googleEmail } : current);
+            if (placement === "onboarding") {
+              try { await finishSetup(); } catch { /* Local preview or pending worker sync */ }
+            }
+          }}
+          onDisconnected={() => {
+            setConfig((current) => current ? { ...current, spreadsheetId: "", photoFolderId: "", googleEmail: "" } : current);
+          }}
+        />
+        <OptionBConnection tenantId={config?.tenantId || ""} disabled={!registrationSaved || workspaceStatus !== "active"} onConnected={placement==='onboarding'?finishSetup:undefined}/>
+      </>}
       {placement==='onboarding'&&wizardStep===3&&<div role="status"><h3>Registration Complete</h3><p>Your own Sheet, Drive folder and Apps Script bridge are verified for this tenant.</p><button type="button" style={buttonStyle} onClick={()=>window.location.reload()}>Open My Workspace</button></div>}
       {(placement === "manage" || wizardStep===1) && <form onSubmit={(event) => void saveRegistration(event)} style={registrationForm}>
         <label style={registrationLabel}>Bank / CSP name<input required maxLength={120} style={registrationInput} value={registration.bankName} onChange={(event) => setRegistration((current) => ({ ...current, bankName: event.target.value }))} /></label>

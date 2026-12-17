@@ -23,6 +23,10 @@ export async function loadGoogleIdentity(): Promise<void> {
   await new Promise<void>((resolve, reject) => {
     const existing = document.querySelector<HTMLScriptElement>('script[data-banksetu-google-identity="true"]');
     if (existing) {
+      if (existing.dataset.banksetuLoaded === "true") {
+        resolve();
+        return;
+      }
       existing.addEventListener("load", () => resolve(), { once: true });
       existing.addEventListener("error", () => reject(new Error("Google sign-in could not be loaded.")), { once: true });
       return;
@@ -32,19 +36,26 @@ export async function loadGoogleIdentity(): Promise<void> {
     script.async = true;
     script.defer = true;
     script.dataset.banksetuGoogleIdentity = "true";
-    script.onload = () => resolve();
+    script.onload = () => {
+      script.dataset.banksetuLoaded = "true";
+      resolve();
+    };
     script.onerror = () => reject(new Error("Google sign-in could not be loaded."));
     document.head.appendChild(script);
   });
 }
 
-export function requestGoogleToken(clientId: string, prompt = "select_account consent"): Promise<string> {
+export function requestGoogleToken(
+  clientId: string,
+  prompt = "select_account consent",
+  scope = "openid email https://www.googleapis.com/auth/drive.file"
+): Promise<string> {
   const oauth2 = window.google?.accounts?.oauth2;
   if (!oauth2) return Promise.reject(new Error("Google sign-in is still loading. Please try again."));
   return new Promise((resolve, reject) => {
     const tokenClient = oauth2.initTokenClient({
       client_id: clientId,
-      scope: "openid email https://www.googleapis.com/auth/drive.file",
+      scope,
       callback: (result) => {
         if (result.error || !result.access_token) {
           reject(new Error(result.error_description || result.error || "Google authorization was not completed."));
