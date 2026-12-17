@@ -5,6 +5,9 @@ on:
     branches: [main, codex/spark-client-workspace-20261001]
     paths:
       - src/Dashboard.tsx
+      - src/ClientGoogleSetup.tsx
+      - src/OneClickGoogleConnect.tsx
+      - src/AdvancedAdmin.tsx
       - src/Passbook.tsx
       - src/passbookInfoLayout.ts
       - public/fonts/**

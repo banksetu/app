@@ -16,6 +16,7 @@ function render(overrides={}){
   if(path==='react/jsx-runtime')return jsx;
   if(path==='./firebase')return {auth};
   if(path==='./OptionBConnection')return {__esModule:true,default:props=>React.createElement('div',{'data-tenant':props.tenantId,'data-ready':!props.disabled,'data-completion':typeof props.onConnected==='function'})};
+  if(path==='./OneClickGoogleConnect')return {__esModule:true,default:()=>null};
   return {};
  }});
  return renderToStaticMarkup(React.createElement(exports.default,{enabled:true}));
