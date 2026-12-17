@@ -16,7 +16,7 @@ export function backendTree(commit='HEAD',run=execFileSync){
 export async function verifyBackendReleaseGate({repository,token,sourceCommit,fetchImpl=fetch,equivalentCommit=()=>false}){
  if(!repository||!token)throw Error('GitHub Actions backend verification credentials are unavailable.');
  if(!/^[a-f0-9]{40}$/.test(sourceCommit))throw Error('Cannot identify the current backend source commit.');
- const url=`https://api.github.com/repos/${repository}/actions/workflows/deploy-cloudflare.yml/runs?branch=codex%2Fspark-client-workspace-20261001&per_page=100`;
+ const url=`https://api.github.com/repos/${repository}/actions/workflows/deploy-cloudflare.yml/runs?per_page=100`;
  const response=await fetchImpl(url,{headers:{Authorization:`Bearer ${token}`,Accept:'application/vnd.github+json'},signal:AbortSignal.timeout(15000)});
  if(!response.ok)throw Error(`Cannot verify the backend deployment (${response.status}).`);
  const runs=(await response.json()).workflow_runs||[];
