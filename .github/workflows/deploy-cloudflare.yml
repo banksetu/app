@@ -14,6 +14,7 @@ on:
       - cloudflare/**
       - firestore.rules
       - scripts/enforce-client-licenses*
+      - scripts/client-setup.test.mjs
       - scripts/support-rules.test.mjs
       - scripts/verify-backend-release-gate.mjs
       - .github/workflows/deploy-cloudflare.yml
