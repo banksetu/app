@@ -1,27 +1,35 @@
 {
-  "latestVersion": "1.0.158",
-  "downloadUrl": "https://github.com/banksetu/app/releases/download/v1.0.158/BankSetu-Setup-1.0.158-x64.exe",
+  "latestVersion": "1.0.159",
+  "downloadUrl": "https://github.com/banksetu/app/releases/download/v1.0.159/BankSetu-Setup-1.0.159-x64.exe",
   "notes": "See What's New in This Version.",
-  "version": "1.0.158",
-  "releaseTag": "v1.0.158",
-  "releaseUrl": "https://github.com/banksetu/app/releases/tag/v1.0.158",
+  "version": "1.0.159",
+  "releaseTag": "v1.0.159",
+  "releaseUrl": "https://github.com/banksetu/app/releases/tag/v1.0.159",
   "releaseDate": "2026-12-18",
-  "windowsVersion": "1.0.158",
-  "androidBuild": 1000158,
-  "windowsDownloadUrl": "https://github.com/banksetu/app/releases/download/v1.0.158/BankSetu-Setup-1.0.158-x64.exe",
-  "androidDownloadUrl": "https://github.com/banksetu/app/releases/download/v1.0.158/BankSetu-Android-1000158.apk",
+  "windowsVersion": "1.0.159",
+  "androidBuild": 1000159,
+  "windowsDownloadUrl": "https://github.com/banksetu/app/releases/download/v1.0.159/BankSetu-Setup-1.0.159-x64.exe",
+  "androidDownloadUrl": "https://github.com/banksetu/app/releases/download/v1.0.159/BankSetu-Android-1000159.apk",
   "changelog": {
     "windows": {
-      "version": "1.0.158",
+      "version": "1.0.159",
       "releaseDate": "2026-12-18",
-      "categories": {}
+      "categories": {
+        "Improvements": [
+          "Fix 1-Click Google OAuth callback on Windows EXE and Android APK."
+        ]
+      }
     },
     "android": {
-      "version": "1.0.158",
+      "version": "1.0.159",
       "releaseDate": "2026-12-18",
-      "categories": {}
+      "categories": {
+        "Improvements": [
+          "Fix 1-Click Google OAuth callback on Windows EXE and Android APK."
+        ]
+      }
     }
   },
-  "macVersion": "1.0.158",
-  "macDownloadUrl": "https://github.com/banksetu/app/releases/download/v1.0.158/BankSetu-1.0.158-arm64.dmg"
+  "macVersion": "1.0.159",
+  "macDownloadUrl": "https://github.com/banksetu/app/releases/download/v1.0.159/BankSetu-1.0.159-arm64.dmg"
 }
