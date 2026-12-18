@@ -3906,6 +3906,7 @@ function ssaCampaignEntry(row) {
     customerRecordId:String(row[3]||""),customerId:String(row[4]||""),
     accountNo:String(row[5]||""),name:String(row[6]||""),
     apy:row[7]==="YES",pmjjby:row[8]==="YES",pmsby:row[9]==="YES",
+    cancelledAt:(row[7]==="CANCELLED"&&row[8]==="CANCELLED"&&row[9]==="CANCELLED")?String(row[11]||""):"",
     createdAt:String(row[10]||""),updatedAt:String(row[11]||""),
     updatedBy:String(row[12]||""),revision:Number(row[13])||0,
     operationId:String(row[14]||"")
@@ -3970,9 +3971,10 @@ function syncSsaCampaignEntry(request, authUser) {
       return jsonResponse({success:false,code:"CONFLICT",message:"Entry changed on another device. Reload the latest entry before updating.",entry:ssaCampaignEntry(current)});
     const duplicate=values.find(row=>row[0]!==entry.entryId&&row[1]===period&&row[5]===accountNo);
     if(duplicate)return jsonResponse({success:false,code:"DUPLICATE",message:"This customer already has an SSA entry for the selected month. Select Update.",entry:ssaCampaignEntry(duplicate)});
-    const now=new Date().toISOString(),createdAt=current?current[10]:now,revision=current?(Number(current[13])||0)+1:1;
+    const now=Utilities.formatDate(new Date(),"Asia/Kolkata","yyyy-MM-dd HH:mm:ss"),createdAt=current?current[10]:now,revision=current?(Number(current[13])||0)+1:1;
+    const allCancelled=op.mode==="update"&&!entry.apy&&!entry.pmjjby&&!entry.pmsby;
     const row=[String(entry.entryId),period,date,String(entry.customerRecordId),customerId,
-      accountNo,name,entry.apy?"YES":"NO",entry.pmjjby?"YES":"NO",entry.pmsby?"YES":"NO",
+      accountNo,name,allCancelled?"CANCELLED":entry.apy?"YES":"NO",allCancelled?"CANCELLED":entry.pmjjby?"YES":"NO",allCancelled?"CANCELLED":entry.pmsby?"YES":"NO",
       createdAt,now,String(authUser.email||authUser.uid),revision,String(op.operationId)];
     if(current)tab.getRange(index+2,1,1,SSA_CAMPAIGN_HEADERS.length).setValues([row]);
     else tab.appendRow(row);

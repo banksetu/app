@@ -35,11 +35,13 @@ export function subscribeMyProfileAvatar(
   }, error => onError?.(error));
 }
 
+export type AvatarCropRect = { x: number; y: number; size: number };
+
 /**
- * Produce a centered square photo within 10 KiB including its actual encoded
+ * Produce a square photo within 10 KiB including its actual encoded
  * byte count. Never upload the raw original or persist it in localStorage.
  */
-export async function optimizeProfileAvatar(file: File): Promise<string> {
+export async function optimizeProfileAvatar(file: File, crop?: AvatarCropRect): Promise<string> {
   if (!/^image\/(jpeg|png|webp)$/i.test(file.type) || file.size > 15 * 1024 * 1024)
     throw new Error("Select a JPG, PNG or WebP image under 15 MB.");
   const objectUrl = URL.createObjectURL(file);
@@ -50,9 +52,15 @@ export async function optimizeProfileAvatar(file: File): Promise<string> {
     await image.decode();
     if (!image.naturalWidth || !image.naturalHeight)
       throw new Error("Unable to read this image.");
-    const edge = Math.min(image.naturalWidth, image.naturalHeight);
-    const offsetX = Math.floor((image.naturalWidth-edge)/2);
-    const offsetY = Math.floor((image.naturalHeight-edge)/2);
+    const minDim = Math.min(image.naturalWidth, image.naturalHeight);
+    let offsetX = Math.floor((image.naturalWidth - minDim) / 2);
+    let offsetY = Math.floor((image.naturalHeight - minDim) / 2);
+    let edge = minDim;
+    if (crop && Number.isFinite(crop.x) && Number.isFinite(crop.y) && Number.isFinite(crop.size) && crop.size > 0) {
+      edge = Math.max(16, Math.min(minDim, Math.round(crop.size)));
+      offsetX = Math.max(0, Math.min(image.naturalWidth - edge, Math.round(crop.x)));
+      offsetY = Math.max(0, Math.min(image.naturalHeight - edge, Math.round(crop.y)));
+    }
     for (const dimension of [128,112,96,80,64,48]) {
       const canvas = document.createElement("canvas");
       canvas.width = dimension;

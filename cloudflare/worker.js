@@ -973,27 +973,30 @@ async function handleLicensing(request, env, actor, route, context) {
     if (!/^[a-zA-Z0-9_-]{1,128}$/.test(tenantId) || !["annual", "lifetime"].includes(plan) || !/^[a-f0-9-]{36}$/.test(id) || body.paymentConfirmed !== true) return json({ error: "Select a tenant and plan, then confirm payment." }, 400);
     const startAt=licenseStartDate(body.startDate);
     if(startAt===null)return json({error:"Select a valid India activation date."},400);
+    const customExpiresAt = body.endDate ? (/^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(String(body.endDate)) ? new Date(`${body.endDate}T23:59:59+05:30`).toISOString() : null) : undefined;
+    if(body.endDate && !customExpiresAt)return json({error:"Select a valid custom end date."},400);
     const durationMonths=body.durationMonths === undefined ? 12 : Number(body.durationMonths);
     if(plan==="annual"&&(!Number.isInteger(durationMonths)||durationMonths<1||durationMonths>120))return json({error:"Select a duration from 1 to 120 months."},400);
     const tenant = await licenseDoc(env, `/tenants/${tenantId}`);
     if (!tenant || licenseFields(tenant).status !== "active") return json({ error: "Active tenant not found." }, 409);
     const existing = await licenseDoc(env, `/tenantLicenses/${tenantId}`);
+    let existingData = null;
     if (existing) {
-      const data = licenseFields(existing);
-      if (data.lastRequestId === id) return json({ success: true, repeated: true });
-      return json({ error: "Tenant already has a license. Use renewal or upgrade." }, 409);
+      existingData = licenseFields(existing);
+      if (existingData.lastRequestId === id) return json({ success: true, repeated: true });
+      if (existingData.status !== "revoked") return json({ error: "Tenant already has a license. Use renewal or upgrade." }, 409);
     }
     const price = plan === "annual" ? settings.pricing.annualPaise : settings.pricing.lifetimePaise;
     if (!price || !settings.pricing[plan === "annual" ? "annualAvailable" : "lifetimeAvailable"]) return json({ error: "Plan is not available. Configure pricing first." }, 409);
     const paidPaise=body.paidPaise === undefined ? price : Number(body.paidPaise);
     if(!Number.isSafeInteger(paidPaise)||paidPaise<=0||paidPaise>100_000_000)return json({error:"Confirm a valid paid amount in paise."},400);
     const now = new Date().toISOString();
-    const license = transitionLicense(null, { kind: plan, id, quotedPaise: paidPaise, startAt, durationMonths }, now, settings.pricing);
+    const license = transitionLicense(existingData, { kind: plan, id, quotedPaise: paidPaise, startAt, durationMonths, customExpiresAt }, now, settings.pricing);
     license.tenantId = tenantId;
     license.graceDays = settings.pricing.graceDays;
     const writes = [
-      licenseWrite(env, "tenantLicenses", tenantId, license),
-      licenseWrite(env, "licenseAudit", id, { action: "assigned", requestId: id, tenantId, actorUid: actor.uid, at: now, plan, quotedPaise: price, paidPaise, activatedAt: license.activatedAt, expiresAt: license.expiresAt, durationMonths:license.durationMonths, paymentStatus: "payment_confirmed" }),
+      licenseWrite(env, "tenantLicenses", tenantId, license, existing ? { updateTime: existing.updateTime } : {}),
+      licenseWrite(env, "licenseAudit", id, { action: existingData?.status === "revoked" ? "reassigned_after_revoke" : "assigned", requestId: id, tenantId, actorUid: actor.uid, at: now, plan, quotedPaise: price, paidPaise, activatedAt: license.activatedAt, expiresAt: license.expiresAt, durationMonths:license.durationMonths, paymentStatus: "payment_confirmed" }),
     ];
     const ownerUid = String(licenseFields(tenant).ownerUid || "");
     const ownerDoc = ownerUid ? await licenseDoc(env, `/users/${encodeURIComponent(ownerUid)}`) : null;
@@ -1026,8 +1029,10 @@ async function handleLicensing(request, env, actor, route, context) {
     if (!Number.isSafeInteger(paidPaise) || paidPaise < 0 || paidPaise > 100_000_000 || (paidPaise === 0 && price !== 0)) return json({ error: "Confirm a valid paid amount." }, 400);
     const startAt = licenseStartDate(body.startDate), durationMonths = body.durationMonths === undefined ? 12 : Number(body.durationMonths);
     if (startAt === null || kind === "renewal" && (!Number.isInteger(durationMonths) || durationMonths < 1 || durationMonths > 120)) return json({ error: "Select a valid start date and duration." }, 400);
+    const customExpiresAt = body.endDate ? (/^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(String(body.endDate)) ? new Date(`${body.endDate}T23:59:59+05:30`).toISOString() : null) : undefined;
+    if (body.endDate && !customExpiresAt) return json({ error: "Select a valid custom end date." }, 400);
     const now = new Date().toISOString();
-    const next = transitionLicense(current, { kind, id, quotedPaise: paidPaise, startAt, durationMonths }, now, settings.pricing);
+    const next = transitionLicense(current, { kind, id, quotedPaise: paidPaise, startAt, durationMonths, customExpiresAt }, now, settings.pricing);
     next.tenantId = tenantId; next.graceDays = settings.pricing.graceDays;
     try {
       await licenseCommit(env, [

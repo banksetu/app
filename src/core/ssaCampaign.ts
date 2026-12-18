@@ -76,7 +76,8 @@ export async function queueSsaCampaignEntry(draft:SsaCampaignDraft,mode:"create"
     !Number.isFinite(Date.parse(date+"T12:00:00"))||
     !uuid.test(draft.customerRecordId)||!draft.customerId.trim()||!draft.accountNo.trim())
     throw new Error("Select a customer and valid campaign date before saving.");
-  if(![draft.apy,draft.pmjjby,draft.pmsby].some(Boolean))
+  const allUnselected=![draft.apy,draft.pmjjby,draft.pmsby].some(Boolean);
+  if(mode==="create"&&allUnselected)
     throw new Error("Select at least one of APY, PMJJBY or PMSBY.");
   const now=new Date().toISOString(),id=entryId||crypto.randomUUID();
   let saved!:SsaCampaignEntry;
@@ -91,7 +92,8 @@ export async function queueSsaCampaignEntry(draft:SsaCampaignDraft,mode:"create"
       throw new Error("This customer already has an SSA entry in that month. Select it and update.");
     saved={...draft,entryDate:date,period,entryId:id,
       customerId:draft.customerId.trim(),accountNo:draft.accountNo.trim(),name:draft.name.trim(),
-      createdAt:previous?.createdAt||now,updatedAt:now,revision:previous?.revision||0,pending:!isDemo()};
+      createdAt:previous?.createdAt||now,updatedAt:now,revision:previous?.revision||0,
+      ...(allUnselected?{cancelledAt:now}:{cancelledAt:""}),pending:!isDemo()};
     const op:SsaCampaignOperation={operationId:crypto.randomUUID(),entryId:id,scope,mode:previous?"update":"create",
       entry:{...saved},baseRevision:previous?.revision||0,createdAt:Date.now(),state:"pending"};
     state.ssaEntries=state.ssaEntries.filter(item=>item.entryId!==id);

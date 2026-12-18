@@ -91,17 +91,27 @@ export function transitionLicense(current, request, now, pricing) {
   if (!Number.isFinite(Date.parse(start)) || Date.parse(start) < Date.parse(now) - 60_000 || Date.parse(start) > Date.parse(now) + 2 * 365 * DAY) throw new Error("Activation date is outside the permitted range.");
   const months = request.durationMonths === undefined ? 12 : request.durationMonths;
   if (!lifetime && (!Number.isInteger(months) || months < 1 || months > 120)) throw new Error("Invalid license duration.");
+  const isReassigningRevoked = current?.status === "revoked" && ["annual", "lifetime"].includes(request.kind);
   if(request.kind === "renewal" && current && licenseView(current,Date.parse(now),pricing.graceDays).canWrite && Date.parse(start)>Date.parse(current.expiresAt))throw new Error("Renewal start cannot leave a gap after the active license expires.");
   if(request.kind === "upgrade" && current && licenseView(current,Date.parse(now),pricing.graceDays).canWrite && Date.parse(start)>Date.parse(now))throw new Error("Upgrade the active annual license now to avoid pausing existing access.");
   const base = request.kind === "renewal" && Date.parse(current.expiresAt) > Date.parse(start) ? current.expiresAt : start;
   const currentlyWritable = current ? licenseView(current, Date.parse(now), pricing.graceDays).canWrite : false;
-  const activatedAt = request.kind === "renewal" && !currentlyWritable ? start
+  const activatedAt = isReassigningRevoked ? start
+    : request.kind === "renewal" && !currentlyWritable ? start
     : request.kind === "upgrade" && Date.parse(start) > Date.parse(now) ? start
     : current?.activatedAt || start;
+  let expiresAt = lifetime ? null : addCalendarMonthsIndia(base, months);
+  if (!lifetime && request.customExpiresAt) {
+    const customMs = Date.parse(request.customExpiresAt);
+    if (!Number.isFinite(customMs) || customMs <= Date.parse(activatedAt) || customMs > Date.parse(base) + 11 * 365 * DAY) {
+      throw new Error("Custom end date must be after the start date and within 10 years.");
+    }
+    expiresAt = new Date(customMs).toISOString();
+  }
   return {
     ...previous, plan: lifetime ? "lifetime" : "annual", status: Date.parse(activatedAt) > Date.parse(now) ? "scheduled" : "active",
     firstActivatedAt:current?.firstActivatedAt || current?.activatedAt || start,
-    activatedAt, expiresAt: lifetime ? null : addCalendarMonthsIndia(base, months), durationMonths: lifetime ? null : months,
+    activatedAt, expiresAt, durationMonths: lifetime ? null : months,
     paidPaise: request.quotedPaise, revision: (previous.revision || 0) + 1,
     updatedAt: now, lastRequestId: request.id,
   };

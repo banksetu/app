@@ -13,7 +13,7 @@ export type SsaCampaignEntry = {
   entryId:string;period:string;entryDate:string;customerRecordId:string;customerId:string;
   accountNo:string;name:string;apy:boolean;pmjjby:boolean;pmsby:boolean;
   createdAt:string;updatedAt:string;updatedBy?:string;revision:number;
-  pending?:boolean;syncError?:string;
+  cancelledAt?:string;pending?:boolean;syncError?:string;
 };
 export type SsaCampaignOperation = {
   operationId:string;scope:string;entryId:string;mode:"create"|"update";

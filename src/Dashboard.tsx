@@ -52,7 +52,8 @@ import {
 } from "firebase/firestore";
 
 import { db } from "./firebase";
-import {optimizeProfileAvatar, removeMyProfileAvatar, saveMyProfileAvatar, subscribeMyProfileAvatar} from "./core/profileAvatar";
+import {optimizeProfileAvatar, removeMyProfileAvatar, saveMyProfileAvatar, subscribeMyProfileAvatar, type AvatarCropRect} from "./core/profileAvatar";
+import ProfileAvatarCropDialog from "./ProfileAvatarCropDialog";
 import { callBankSetuWorker } from "./workerApi";
 import { prepareBankLogo, restoreWorkspaceBankSettings } from "./workspaceBankSettings";
 import { getTenantApiUrl, setTenantApiUrl, tenantSettingsPath, tenantStorageKey } from "./tenantApi";
@@ -418,6 +419,8 @@ function Dashboard({ onLogout, userRole, accountRole, licenseReadOnly = true, li
   const currentAvatarUid = getAuth().currentUser?.uid || "";
   const [profileAvatar,setProfileAvatar] = useState<string|null>(null);
   const [profileAvatarWorking,setProfileAvatarWorking] = useState(false);
+  const [avatarCropFile,setAvatarCropFile] = useState<File|null>(null);
+  const [avatarPreviewOpen,setAvatarPreviewOpen] = useState(false);
   const avatarFileInput = useRef<HTMLInputElement|null>(null);
   useEffect(()=>{
     setProfileAvatar(null);
@@ -427,16 +430,26 @@ function Dashboard({ onLogout, userRole, accountRole, licenseReadOnly = true, li
       console.warn("Profile photo unavailable:",error.message);
     });
   },[currentAvatarUid]);
-  const onAvatarFile = async (event:ChangeEvent<HTMLInputElement>)=>{
+  const onAvatarFile = (event:ChangeEvent<HTMLInputElement>)=>{
     const file=event.currentTarget.files?.[0];
     event.currentTarget.value="";
     if(!file || !currentAvatarUid || profileAvatarWorking)return;
+    if(!/^image\/(jpeg|png|webp)$/i.test(file.type) || file.size > 15 * 1024 * 1024){
+      showMessage("Select a JPG, PNG or WebP image under 15 MB.");
+      return;
+    }
+    setAvatarCropFile(file);
+  };
+  const onConfirmAvatarCrop = async (crop: AvatarCropRect) => {
+    const file = avatarCropFile;
+    if(!file || !currentAvatarUid || profileAvatarWorking)return;
     setProfileAvatarWorking(true);
     try{
-      const optimized=await optimizeProfileAvatar(file);
+      const optimized=await optimizeProfileAvatar(file, crop);
       await saveMyProfileAvatar(currentAvatarUid,optimized);
       setProfileAvatar(optimized);
-      showMessage("Profile photo saved (10 KB or less). It will sync on your other devices.");
+      setAvatarCropFile(null);
+      showMessage("Profile photo cropped and saved (10 KB or less). It will sync on your other devices.");
     }catch(error){
       showMessage(error instanceof Error?error.message:"Unable to save the profile photo.");
     }finally{setProfileAvatarWorking(false);}
@@ -1505,10 +1518,17 @@ function Dashboard({ onLogout, userRole, accountRole, licenseReadOnly = true, li
 
                 <div className="banksetu-profile-settings">
                   <div className="banksetu-profile-settings-preview">
-                    <div className="banksetu-profile-avatar banksetu-profile-avatar-large">
+                    <button
+                      type="button"
+                      className="banksetu-profile-avatar banksetu-profile-avatar-large"
+                      onClick={() => { if (profileAvatar) setAvatarPreviewOpen(true); }}
+                      title={profileAvatar ? "Click to view full photo" : undefined}
+                      style={{ padding: 0, cursor: profileAvatar ? "pointer" : "default" }}
+                      aria-label={profileAvatar ? "View profile photo in large popup" : "Profile avatar"}
+                    >
                       {profileAvatar ? <img src={profileAvatar} alt="Your profile" /> : (userRole === "admin" ? "A" : "U")}
-                    </div>
-                    <div><strong>My Profile Picture</strong><small>Private to your account · max 10 KB</small></div>
+                    </button>
+                    <div><strong>My Profile Picture</strong><small>Private to your account · max 10 KB{profileAvatar ? " · Click photo to enlarge" : ""}</small></div>
                   </div>
                   <input ref={avatarFileInput} type="file" accept="image/jpeg,image/png,image/webp"
                     aria-label="Choose profile photo" onChange={onAvatarFile}
@@ -2272,6 +2292,82 @@ function Dashboard({ onLogout, userRole, accountRole, licenseReadOnly = true, li
             <MasterClients enabled initial={clientInquiryPrefill} onCreated={client=>{setClientCreateOpen(false);setClientInquiryPrefill(null);openPage("license-management");window.dispatchEvent(new CustomEvent("banksetu-inquiry-client-created",{detail:client}));}} />
           </div>
         </div>
+      )}
+
+      {avatarCropFile && (
+        <ProfileAvatarCropDialog
+          file={avatarCropFile}
+          busy={profileAvatarWorking}
+          onCancel={() => { if (!profileAvatarWorking) setAvatarCropFile(null); }}
+          onConfirm={(crop) => void onConfirmAvatarCrop(crop)}
+        />
+      )}
+
+      {avatarPreviewOpen && profileAvatar && createPortal(
+        <div
+          className="banksetu-glass-modal-overlay"
+          style={{
+            position: "fixed",
+            inset: 0,
+            zIndex: 3500,
+            display: "grid",
+            placeItems: "center",
+            padding: 20,
+            background: "rgba(3, 12, 22, 0.84)",
+          }}
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) setAvatarPreviewOpen(false);
+          }}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Profile Photo Preview"
+            style={{
+              position: "relative",
+              padding: 16,
+              borderRadius: 18,
+              background: "#0b2630",
+              border: "1px solid rgba(99, 226, 196, 0.45)",
+              boxShadow: "0 20px 44px rgba(0,0,0,0.5)",
+              textAlign: "center",
+            }}
+          >
+            <button
+              type="button"
+              onClick={() => setAvatarPreviewOpen(false)}
+              aria-label="Close photo preview"
+              style={{
+                position: "absolute",
+                top: 8,
+                right: 10,
+                background: "rgba(0,0,0,0.45)",
+                border: 0,
+                borderRadius: "50%",
+                width: 30,
+                height: 30,
+                color: "#fff",
+                fontSize: 18,
+                cursor: "pointer",
+              }}
+            >
+              ×
+            </button>
+            <img
+              src={profileAvatar}
+              alt="Profile large preview"
+              style={{
+                display: "block",
+                width: "min(320px, 78vw)",
+                height: "min(320px, 78vw)",
+                objectFit: "cover",
+                borderRadius: "50%",
+                border: "3px solid rgba(99, 226, 196, 0.65)",
+              }}
+            />
+          </div>
+        </div>,
+        document.body
       )}
 
       {advancedAdminOpen && !licenseReadOnly && userRole === "admin" && (

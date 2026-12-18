@@ -33,8 +33,11 @@ function dateRange(preset:Preset,from:string,to:string):[string,string]{
 }
 const reportRows=(list:SsaCampaignEntry[])=>list.map(e=>({
   "Entry Date":e.entryDate,"Customer Name":e.name,"Customer ID":e.customerId,
-  "Account Number":e.accountNo,APY:e.apy?"Yes":"No",
-  PMJJBY:e.pmjjby?"Yes":"No",PMSBY:e.pmsby?"Yes":"No",
+  "Account Number":e.accountNo,
+  APY:(!e.apy&&!e.pmjjby&&!e.pmsby)?"CANCELLED":e.apy?"Yes":"No",
+  PMJJBY:(!e.apy&&!e.pmjjby&&!e.pmsby)?"CANCELLED":e.pmjjby?"Yes":"No",
+  PMSBY:(!e.apy&&!e.pmjjby&&!e.pmsby)?"CANCELLED":e.pmsby?"Yes":"No",
+  "Cancelled At":(!e.apy&&!e.pmjjby&&!e.pmsby)?(e.cancelledAt||e.updatedAt):"",
   "Sync Status":e.syncError?"Needs review":e.pending?"Pending":"Synced"
 }));
 export default function SsaCampaign(){
@@ -307,17 +310,20 @@ export default function SsaCampaign(){
       </header>
       <div className="ssa-table-wrap"><table>
         <thead><tr><th>#</th><th>Entry Date</th><th>Customer Name</th><th>Account Number</th><th>APY</th><th>PMJJBY</th><th>PMSBY</th><th>Sync</th><th>Action</th></tr></thead>
-        <tbody>{visible.map((item,i)=><tr key={item.entryId}>
+        <tbody>{visible.map((item,i)=>{
+          const cancelled=!item.apy&&!item.pmjjby&&!item.pmsby;
+          const cancelTime=cancelled?new Date(item.cancelledAt||item.updatedAt).toLocaleString("en-IN",{day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit"}):"";
+          return <tr key={item.entryId}>
           <td>{(currentPage-1)*8+i+1}</td><td>{item.entryDate}</td><td>{item.name}</td><td>{item.accountNo}</td>
-          <td>{item.apy?<span className="ssa-check">✓</span>:"–"}</td>
-          <td>{item.pmjjby?<span className="ssa-check">✓</span>:"–"}</td>
-          <td>{item.pmsby?<span className="ssa-check">✓</span>:"–"}</td>
-          <td className={item.syncError?"ssa-conflict":item.pending?"ssa-pending":"ssa-synced"}>{item.syncError?"Review":item.pending?"Pending":"Synced"}</td>
+          <td>{cancelled?<span style={{color:"#ffb4b4",fontSize:11,fontWeight:700}}>Cancelled</span>:item.apy?<span className="ssa-check">✓</span>:"–"}</td>
+          <td>{cancelled?<span style={{color:"#ffb4b4",fontSize:11,fontWeight:700}}>Cancelled</span>:item.pmjjby?<span className="ssa-check">✓</span>:"–"}</td>
+          <td>{cancelled?<span style={{color:"#ffb4b4",fontSize:11,fontWeight:700}}>Cancelled</span>:item.pmsby?<span className="ssa-check">✓</span>:"–"}</td>
+          <td className={item.syncError?"ssa-conflict":item.pending?"ssa-pending":"ssa-synced"}>{item.syncError?"Review":item.pending?"Pending":"Synced"}{cancelled&&cancelTime?<div style={{fontSize:10,opacity:.85}}>Cancelled: {cancelTime}</div>:null}</td>
           <td><button type="button" className="ssa-edit-btn" onClick={()=>{
             choose(asCustomer(item as unknown as Record<string,unknown>),item);
             document.querySelector(".ssa-editor")?.scrollIntoView({behavior:"smooth",block:"start"});
           }}>✎ Edit</button></td>
-        </tr>)}
+        </tr>;})}
         {!visible.length&&<tr><td colSpan={9} className="ssa-empty">No entries for these filters.</td></tr>}</tbody>
       </table></div>
       <footer><span>Showing {visible.length} of {filtered.length} entries{hasMore?" · More older entries exist in Google Sheet":""}</span>

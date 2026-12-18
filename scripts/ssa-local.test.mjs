@@ -59,3 +59,12 @@ test("demo and tenant switching keep SSA queues isolated",async()=>{
   globalThis.__ssaScope="user-a:tenant-a:connection-a";
   assert.equal((await ssa.localSsaCampaignEntries()).length,1);
 });
+
+test("SSA allows unselecting all schemes during update to mark entry cancelled with timestamp",async()=>{
+  states.clear();storage.set("bankSetuConnectionMode","option-b");
+  await assert.rejects(ssa.queueSsaCampaignEntry(draft("2026-11-07",{apy:false,pmjjby:false,pmsby:false}),"create"),/Select at least one/);
+  const created=await ssa.queueSsaCampaignEntry(draft("2026-11-07",{apy:true,pmjjby:true,pmsby:true}),"create");
+  const cancelled=await ssa.queueSsaCampaignEntry(draft("2026-11-07",{apy:false,pmjjby:false,pmsby:false}),"update",created.entryId);
+  assert.equal(cancelled.apy,false);assert.equal(cancelled.pmjjby,false);assert.equal(cancelled.pmsby,false);
+  assert.ok(cancelled.cancelledAt);
+});
