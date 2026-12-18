@@ -30,6 +30,7 @@ const Dashboard = lazy(() => import("./Dashboard"));
 const LicenseOnboarding = lazy(() => import("./LicenseOnboarding"));
 const PublicPages = lazy(() => import("./PublicPages"));
 const SoftwareUpdateNotice = lazy(() => import("./SoftwareUpdateNotice"));
+import OneClickOAuthBridge, { isOneClickOAuthBridgeUrl } from "./OneClickOAuthBridge";
 
 // The sign-in and app-reopen paths share one animated brand loader.
 function SecureLoadingScreen() {
@@ -517,6 +518,10 @@ function App() {
       console.error("Logout error:", err);
     }
   };
+
+  if (isOneClickOAuthBridgeUrl()) {
+    return <><StartupReadySignal/><OneClickOAuthBridge /></>;
+  }
 
   const publicPath = window.location.pathname.split("/").filter(Boolean).join("/");
   if (publicPath === "about" || publicPath === "privacy-policy" || publicPath === "terms") {

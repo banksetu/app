@@ -21,6 +21,91 @@ const trusted = event => {
 const scopeCheck = scope => {if (typeof scope !== 'string' || !/^[A-Za-z0-9_:-]{10,250}$/.test(scope)) throw new Error('Invalid workspace scope.');};
 if(primaryInstance)app.whenReady().then(async()=>{
   ipcMain.handle('appearance:set',(event,mode)=>{trusted(event);if(!['light','dark'].includes(mode))throw Error('Invalid appearance.');nativeTheme.themeSource=mode;window.setBackgroundColor(mode==='dark'?'#0b1220':'#f5f7ff');});
+  ipcMain.handle('google-oauth:connect', (event, scope) => {
+    trusted(event);
+    const http = require('node:http');
+    const crypto = require('node:crypto');
+    const state = crypto.randomBytes(16).toString('hex');
+    const cleanScope = typeof scope === 'string' && scope.length <= 500 ? scope : '';
+    return new Promise((resolve, reject) => {
+      let settled = false;
+      let timer;
+      const server = http.createServer((req, res) => {
+        const corsHeaders = {
+          'Access-Control-Allow-Origin': 'https://banksetu-app.web.app',
+          'Access-Control-Allow-Methods': 'POST, OPTIONS',
+          'Access-Control-Allow-Headers': 'Content-Type',
+        };
+        if (req.method === 'OPTIONS') {
+          res.writeHead(204, corsHeaders);
+          res.end();
+          return;
+        }
+        if (req.method !== 'POST' || !req.url?.startsWith('/callback')) {
+          res.writeHead(404, corsHeaders);
+          res.end();
+          return;
+        }
+        let raw = '';
+        req.on('data', chunk => {
+          raw += chunk;
+          if (raw.length > 16384) req.destroy();
+        });
+        req.on('end', () => {
+          try {
+            const payload = JSON.parse(raw || '{}');
+            if (payload.state !== state || typeof payload.access_token !== 'string' || !payload.access_token) {
+              res.writeHead(400, { ...corsHeaders, 'Content-Type': 'application/json' });
+              res.end(JSON.stringify({ ok: false }));
+              return;
+            }
+            res.writeHead(200, { ...corsHeaders, 'Content-Type': 'application/json' });
+            res.end(JSON.stringify({ ok: true }));
+            if (!settled) {
+              settled = true;
+              clearTimeout(timer);
+              server.close();
+              if (window && !window.isDestroyed()) {
+                if (window.isMinimized()) window.restore();
+                window.show();
+                window.focus();
+              }
+              resolve(payload.access_token);
+            }
+          } catch {
+            res.writeHead(400, corsHeaders);
+            res.end();
+          }
+        });
+      });
+      server.on('error', err => {
+        if (!settled) {
+          settled = true;
+          clearTimeout(timer);
+          reject(err);
+        }
+      });
+      server.listen(0, '127.0.0.1', () => {
+        const address = server.address();
+        const port = typeof address === 'object' && address ? address.port : 0;
+        if (!port) {
+          settled = true;
+          server.close();
+          reject(new Error('Could not start local OAuth callback server.'));
+          return;
+        }
+        timer = setTimeout(() => {
+          if (!settled) {
+            settled = true;
+            server.close();
+            reject(new Error('Google sign-in timed out. Please try again.'));
+          }
+        }, 180000);
+        const target = `https://banksetu-app.web.app/app/?oneClickDesktopPort=${port}&state=${encodeURIComponent(state)}&scope=${encodeURIComponent(cleanScope)}`;
+        void shell.openExternal(target);
+      });
+    });
+  });
   require('./support-links.cjs').installSupportLinks({ipcMain,trusted,shell});
   if(process.platform==='win32')app.setAppUserModelId('in.banksetu.desktop');
   let dataDirectory;

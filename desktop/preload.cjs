@@ -17,6 +17,7 @@ contextBridge.exposeInMainWorld('bankSetuDesktop', {
   copyText: text => ipcRenderer.invoke('clipboard:write-text',text),
   shareImage: image => ipcRenderer.invoke('clipboard:share-image',image),
   openWhatsAppSupport: () => ipcRenderer.invoke('support:whatsapp'),
+  connectGoogleOAuth: scope => ipcRenderer.invoke('google-oauth:connect', scope),
   version: () => ipcRenderer.invoke('update:version'),
   checkUpdate: () => ipcRenderer.invoke('update:check'),
   installUpdate: () => ipcRenderer.invoke('update:install'),

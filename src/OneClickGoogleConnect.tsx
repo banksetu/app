@@ -1,9 +1,11 @@
 import { useEffect, useState } from "react";
+import { App as CapacitorApp } from "@capacitor/app";
 import { doc, getDoc, serverTimestamp, setDoc } from "firebase/firestore";
 import { auth, db } from "./firebase";
 import { loadGoogleIdentity, requestGoogleToken } from "./googleIdentity";
 import { callBankSetuWorker } from "./workerApi";
 import { tenantSettingsPath, tenantSettingsWriteMetadata } from "./tenantApi";
+import { isAndroid } from "./platform/android/runtime";
 import { confirmAction } from "./uiDialogs";
 
 const SHEET_HEADERS = [
@@ -218,12 +220,59 @@ export default function OneClickGoogleConnect({
     let createdResources = false;
 
     try {
-      if (!window.google?.accounts?.oauth2) {
-        await loadGoogleIdentity();
-        setGoogleReady(true);
+      const desktopBridge = (window as Window & {
+        bankSetuDesktop?: { connectGoogleOAuth?: (scope?: string) => Promise<string> };
+      }).bankSetuDesktop;
+
+      if (desktopBridge?.connectGoogleOAuth) {
+        setStatusMessage("सिस्टम ब्राउज़र में Google साइन-इन खुल रहा है…");
+        accessToken = await desktopBridge.connectGoogleOAuth(ONE_CLICK_SCOPES);
+      } else if (isAndroid()) {
+        setStatusMessage("ब्राउज़र में Google साइन-इन खुल रहा है…");
+        accessToken = await new Promise<string>((resolve, reject) => {
+          const androidState = crypto.randomUUID();
+          let settled = false;
+          let listenerHandle: { remove: () => Promise<void> } | undefined;
+          const timer = setTimeout(() => {
+            if (!settled) {
+              settled = true;
+              void listenerHandle?.remove();
+              reject(new Error("Google sign-in timed out. Please try again."));
+            }
+          }, 180000);
+          void CapacitorApp.addListener("appUrlOpen", ({ url }) => {
+            try {
+              const parsed = new URL(url);
+              if (parsed.protocol !== "banksetu:" || parsed.host !== "oauth-callback") return;
+              const returnedState = parsed.searchParams.get("state") || "";
+              const token = parsed.searchParams.get("access_token") || "";
+              if (returnedState !== androidState || !token) return;
+              if (!settled) {
+                settled = true;
+                clearTimeout(timer);
+                void listenerHandle?.remove();
+                resolve(token);
+              }
+            } catch {
+              /* Ignore unrelated deep links */
+            }
+          }).then((handle) => {
+            listenerHandle = handle;
+            if (settled) void handle.remove();
+          });
+          const bridgeUrl = `https://banksetu-app.web.app/app/?oneClickAndroidState=${encodeURIComponent(
+            androidState
+          )}&scope=${encodeURIComponent(ONE_CLICK_SCOPES)}`;
+          window.open(bridgeUrl, "_system");
+        });
+      } else {
+        if (!window.google?.accounts?.oauth2) {
+          await loadGoogleIdentity();
+          setGoogleReady(true);
+        }
+        const clientId = oauthClientId?.trim() || DEFAULT_OAUTH_CLIENT_ID;
+        accessToken = await requestGoogleToken(clientId, "select_account consent", ONE_CLICK_SCOPES);
       }
-      const clientId = oauthClientId?.trim() || DEFAULT_OAUTH_CLIENT_ID;
-      accessToken = await requestGoogleToken(clientId, "select_account consent", ONE_CLICK_SCOPES);
       const profile = await googleApi<{ email?: string }>(
         "https://www.googleapis.com/oauth2/v2/userinfo",
         accessToken
