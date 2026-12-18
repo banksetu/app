@@ -24,13 +24,11 @@ test('macOS package is ARM64-only, ad-hoc signed, notarization-free and excludes
   assert.ok(!config.files.some(pattern=>/firebase|tesseract|pdfjs/.test(pattern)));
 });
 
-test('One Click waits for and verifies the macOS DMG before publishing',()=>{
+test('One Click skips macOS DMG while Android and Windows remain required before publishing',()=>{
   const oneClick=read('.github/workflows/publish-app-release.yml');
   const mac=read('.github/workflows/macos-arm64-release.yml');
   assert.match(oneClick,/uses: \.\/\.github\/workflows\/macos-arm64-release\.yml/);
-  assert.match(oneClick,/needs: \[version, android, windows, macos\]/);
-  assert.match(oneClick,/BankSetu-' \+ process\.env\.VERSION \+ '-arm64\.dmg'/);
-  assert.match(oneClick,/SHA256SUMS-macOS\.txt/);
+  assert.match(oneClick,/needs: \[version, android, windows\]/);
   assert.match(mac,/runs-on: macos-15/);
   assert.match(mac,/pull_request:[\s\S]*branches: \[main\]/);
   assert.match(mac,/CSC_IDENTITY_AUTO_DISCOVERY: 'false'/);
@@ -43,9 +41,10 @@ test('One Click waits for and verifies the macOS DMG before publishing',()=>{
   assert.match(JSON.parse(read('package.json')).scripts['desktop:pack:mac-arm64'],/prepare-macos-icon\.sh/);
 });
 
-test('next automatic version publishes a matching ARM64 DMG URL',()=>{
+test('next automatic version publishes Windows and Android URLs without requiring macOS DMG',()=>{
   const source=read('scripts/release.mjs');
   assert.match(source,/macVersion: newVersion/);
   assert.match(source,/BankSetu-\$\{newVersion\}-arm64\.dmg/);
-  assert.match(read('scripts/verify-public-release.mjs'),/macDownloadUrl/);
+  assert.match(read('scripts/verify-public-release.mjs'),/windowsDownloadUrl/);
+  assert.match(read('scripts/verify-public-release.mjs'),/androidDownloadUrl/);
 });
