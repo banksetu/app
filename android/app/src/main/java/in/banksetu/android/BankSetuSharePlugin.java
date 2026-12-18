@@ -47,4 +47,24 @@ public class BankSetuSharePlugin extends Plugin {
             });
         } catch (Exception error) { call.reject("Could not prepare customer preview image.", error); }
     }
+
+    @PluginMethod
+    public void openExternalUrl(PluginCall call) {
+        String url = call.getString("url");
+        if (url == null || !url.startsWith("https://banksetu-app.web.app/")) {
+            call.reject("Invalid external URL.");
+            return;
+        }
+        getActivity().runOnUiThread(() -> {
+            try {
+                Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
+                intent.addCategory(Intent.CATEGORY_BROWSABLE);
+                intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                getActivity().startActivity(intent);
+                call.resolve();
+            } catch (Exception error) {
+                call.reject("Could not open browser.", error);
+            }
+        });
+    }
 }

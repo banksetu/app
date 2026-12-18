@@ -6,6 +6,7 @@ import { Share } from '@capacitor/share';
 
 export const isAndroid = () => Capacitor.getPlatform() === 'android';
 const NativePrint = registerPlugin<{ print(options?: {duplex?: boolean}): Promise<void>;printPdf(options:{base64:string}):Promise<void> }>('BankSetuPrint');
+const NativeShare = registerPlugin<{ openExternalUrl(options: { url: string }): Promise<void> }>('BankSetuShare');
 const NativeStorage = registerPlugin<{info():Promise<{totalBytes:number;availableBytes:number;appDataBytes:number;appDataComplete:boolean}>}>('BankSetuStorage');
 export const androidStorageInfo = () => NativeStorage.info();
 const NativeUpdate = registerPlugin<{
@@ -30,6 +31,10 @@ export async function shareAndroidBackup(text: string) {
     // Keep the temporary file long enough for the chosen app to read it.
     setTimeout(() => { void Filesystem.deleteFile({path, directory: Directory.Cache}).catch(() => undefined); }, 300000);
   }
+}
+
+export async function openAndroidExternalUrl(url: string) {
+  await NativeShare.openExternalUrl({ url });
 }
 
 export async function downloadAndroidUpdate(url: string, onProgress: (percent: number, bytes?: {downloaded:number;total:number}) => void) {

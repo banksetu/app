@@ -5,7 +5,7 @@ import { auth, db } from "./firebase";
 import { loadGoogleIdentity, requestGoogleToken } from "./googleIdentity";
 import { callBankSetuWorker } from "./workerApi";
 import { tenantSettingsPath, tenantSettingsWriteMetadata } from "./tenantApi";
-import { isAndroid } from "./platform/android/runtime";
+import { isAndroid, openAndroidExternalUrl } from "./platform/android/runtime";
 import { confirmAction } from "./uiDialogs";
 
 const SHEET_HEADERS = [
@@ -263,7 +263,14 @@ export default function OneClickGoogleConnect({
           const bridgeUrl = `https://banksetu-app.web.app/app/?oneClickAndroidState=${encodeURIComponent(
             androidState
           )}&scope=${encodeURIComponent(ONE_CLICK_SCOPES)}`;
-          window.open(bridgeUrl, "_system");
+          void openAndroidExternalUrl(bridgeUrl).catch((err) => {
+            if (!settled) {
+              settled = true;
+              clearTimeout(timer);
+              void listenerHandle?.remove();
+              reject(err instanceof Error ? err : new Error("ब्राउज़र नहीं खुल सका।"));
+            }
+          });
         });
       } else {
         if (!window.google?.accounts?.oauth2) {

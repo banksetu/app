@@ -25,6 +25,7 @@ export default function OneClickOAuthBridge() {
   const [ready, setReady] = useState(Boolean(window.google?.accounts?.oauth2));
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
+  const [androidReturnUrl, setAndroidReturnUrl] = useState("");
   const [error, setError] = useState("");
 
   useEffect(() => {
@@ -64,10 +65,12 @@ export default function OneClickOAuthBridge() {
       }
 
       if (androidState) {
-        setDone(true);
-        window.location.href = `banksetu://oauth-callback?access_token=${encodeURIComponent(
+        const deepLink = `banksetu://oauth-callback?access_token=${encodeURIComponent(
           accessToken
         )}&state=${encodeURIComponent(androidState)}`;
+        setAndroidReturnUrl(deepLink);
+        setDone(true);
+        window.location.href = deepLink;
       }
     } catch (reason: unknown) {
       setError(
@@ -112,6 +115,24 @@ export default function OneClickOAuthBridge() {
             ? "टोकन आपके Bank Setu ऐप में भेज दिया गया है। अब आप इस ब्राउज़र टैब को बंद कर सकते हैं।"
             : "नीचे बटन दबाकर अपना Google अकाउंट चुनें और Allow करें। इसके बाद आप अपने आप Bank Setu ऐप में वापस आ जाएँगे।"}
         </p>
+        {done && androidReturnUrl && (
+          <a
+            href={androidReturnUrl}
+            style={{
+              display: "inline-block",
+              marginTop: 12,
+              padding: "12px 20px",
+              borderRadius: 10,
+              background: "#63e2c4",
+              color: "#06242a",
+              fontWeight: 800,
+              fontSize: 14,
+              textDecoration: "none",
+            }}
+          >
+            ✅ Bank Setu ऐप पर वापस जाएँ
+          </a>
+        )}
         {!done && (
           <button
             type="button"
