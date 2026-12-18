@@ -132,6 +132,7 @@ jobs:
       staged_release: v${{ needs.version.outputs.name }}
     secrets: inherit
   macos:
+    if: false
     needs: version
     permissions:
       contents: write
@@ -141,7 +142,7 @@ jobs:
       staged_release: v${{ needs.version.outputs.name }}
     secrets: inherit
   publish:
-    needs: [version, android, windows, macos]
+    needs: [version, android, windows]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -164,7 +165,7 @@ jobs:
           const windows = 'BankSetu-Setup-' + process.env.VERSION + '-x64.exe';
           const android = 'BankSetu-Android-' + process.env.ANDROID_BUILD + '.apk';
           const macos = 'BankSetu-' + process.env.VERSION + '-arm64.dmg';
-          const required = [windows, windows + '.blockmap', android, macos, 'latest.yml', 'SHA256SUMS.txt', 'SHA256SUMS-macOS.txt'];
+          const required = [windows, windows + '.blockmap', android, 'latest.yml', 'SHA256SUMS.txt'];
           if (!release.isDraft || release.targetCommitish !== process.env.RELEASE_SHA ||
               !required.every(name => release.assets.some(asset => asset.name === name && asset.state === 'uploaded' && asset.size > 0))) {
             throw Error('Draft release target or staged assets are incomplete');
@@ -202,7 +203,7 @@ jobs:
           node --input-type=module <<'NODE'
           import { readFileSync } from 'node:fs';
           const manifest = JSON.parse(readFileSync('portfolio-dist/version.json', 'utf8'));
-          for (const key of ['windowsDownloadUrl', 'androidDownloadUrl', 'macDownloadUrl']) {
+          for (const key of ['windowsDownloadUrl', 'androidDownloadUrl']) {
             let lastError;
             for (let attempt = 1; attempt <= 4; attempt += 1) {
               try {

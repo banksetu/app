@@ -187,4 +187,4 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh workflow run publish-app-release.yml --repo "$GITHUB_REPOSITORY" --ref codex/spark-client-workspace-20261001
+          gh workflow run publish-app-release.yml --repo "$GITHUB_REPOSITORY" --ref "${{ github.ref_name }}"
