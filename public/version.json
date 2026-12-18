@@ -1,27 +1,35 @@
 {
-  "latestVersion": "1.0.155",
-  "downloadUrl": "https://github.com/banksetu/app/releases/download/v1.0.155/BankSetu-Setup-1.0.155-x64.exe",
+  "latestVersion": "1.0.157",
+  "downloadUrl": "https://github.com/banksetu/app/releases/download/v1.0.157/BankSetu-Setup-1.0.157-x64.exe",
   "notes": "See What's New in This Version.",
-  "version": "1.0.155",
-  "releaseTag": "v1.0.155",
-  "releaseUrl": "https://github.com/banksetu/app/releases/tag/v1.0.155",
-  "releaseDate": "2026-11-09",
-  "windowsVersion": "1.0.155",
-  "androidBuild": 1000155,
-  "windowsDownloadUrl": "https://github.com/banksetu/app/releases/download/v1.0.155/BankSetu-Setup-1.0.155-x64.exe",
-  "androidDownloadUrl": "https://github.com/banksetu/app/releases/download/v1.0.155/BankSetu-Android-1000155.apk",
+  "version": "1.0.157",
+  "releaseTag": "v1.0.157",
+  "releaseUrl": "https://github.com/banksetu/app/releases/tag/v1.0.157",
+  "releaseDate": "2026-12-18",
+  "windowsVersion": "1.0.157",
+  "androidBuild": 1000157,
+  "windowsDownloadUrl": "https://github.com/banksetu/app/releases/download/v1.0.157/BankSetu-Setup-1.0.157-x64.exe",
+  "androidDownloadUrl": "https://github.com/banksetu/app/releases/download/v1.0.157/BankSetu-Android-1000157.apk",
   "changelog": {
     "windows": {
-      "version": "1.0.155",
-      "releaseDate": "2026-11-09",
-      "categories": {}
+      "version": "1.0.157",
+      "releaseDate": "2026-12-18",
+      "categories": {
+        "Improvements": [
+          "Add 1-Click Google Drive & Sheet connect and Search Console verification."
+        ]
+      }
     },
     "android": {
-      "version": "1.0.155",
-      "releaseDate": "2026-11-09",
-      "categories": {}
+      "version": "1.0.157",
+      "releaseDate": "2026-12-18",
+      "categories": {
+        "Improvements": [
+          "Add 1-Click Google Drive & Sheet connect and Search Console verification."
+        ]
+      }
     }
   },
-  "macVersion": "1.0.155",
-  "macDownloadUrl": "https://github.com/banksetu/app/releases/download/v1.0.155/BankSetu-1.0.155-arm64.dmg"
+  "macVersion": "1.0.157",
+  "macDownloadUrl": "https://github.com/banksetu/app/releases/download/v1.0.157/BankSetu-1.0.157-arm64.dmg"
 }
