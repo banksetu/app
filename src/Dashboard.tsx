@@ -2305,7 +2305,7 @@ function Dashboard({ onLogout, userRole, accountRole, licenseReadOnly = true, li
 
       {avatarPreviewOpen && profileAvatar && createPortal(
         <div
-          className="banksetu-glass-modal-overlay"
+          className="banksetu-avatar-preview-overlay"
           style={{
             position: "fixed",
             inset: 0,

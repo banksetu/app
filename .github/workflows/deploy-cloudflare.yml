@@ -16,6 +16,7 @@ on:
       - scripts/enforce-client-licenses*
       - scripts/client-setup.test.mjs
       - scripts/macos-release.test.mjs
+      - scripts/glass-coverage.test.mjs
       - scripts/support-rules.test.mjs
       - scripts/verify-backend-release-gate.mjs
       - .github/workflows/deploy-cloudflare.yml
