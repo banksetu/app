@@ -1,35 +1,35 @@
 {
-  "latestVersion": "1.0.165",
-  "downloadUrl": "https://github.com/banksetu/app/releases/download/v1.0.165/BankSetu-Setup-1.0.165-x64.exe",
+  "latestVersion": "1.0.166",
+  "downloadUrl": "https://github.com/banksetu/app/releases/download/v1.0.166/BankSetu-Setup-1.0.166-x64.exe",
   "notes": "See What's New in This Version.",
-  "version": "1.0.165",
-  "releaseTag": "v1.0.165",
-  "releaseUrl": "https://github.com/banksetu/app/releases/tag/v1.0.165",
+  "version": "1.0.166",
+  "releaseTag": "v1.0.166",
+  "releaseUrl": "https://github.com/banksetu/app/releases/tag/v1.0.166",
   "releaseDate": "2026-12-19",
-  "windowsVersion": "1.0.165",
-  "androidBuild": 1000165,
-  "windowsDownloadUrl": "https://github.com/banksetu/app/releases/download/v1.0.165/BankSetu-Setup-1.0.165-x64.exe",
-  "androidDownloadUrl": "https://github.com/banksetu/app/releases/download/v1.0.165/BankSetu-Android-1000165.apk",
+  "windowsVersion": "1.0.166",
+  "androidBuild": 1000166,
+  "windowsDownloadUrl": "https://github.com/banksetu/app/releases/download/v1.0.166/BankSetu-Setup-1.0.166-x64.exe",
+  "androidDownloadUrl": "https://github.com/banksetu/app/releases/download/v1.0.166/BankSetu-Android-1000166.apk",
   "changelog": {
     "windows": {
-      "version": "1.0.165",
+      "version": "1.0.166",
       "releaseDate": "2026-12-19",
       "categories": {
         "Improvements": [
-          "Fix active license flicker, client status/control labels, and remove Draft PR footer."
+          "Reuse existing Drive folder and sheet IDs in 1-Click Connect and add Test Connection."
         ]
       }
     },
     "android": {
-      "version": "1.0.165",
+      "version": "1.0.166",
       "releaseDate": "2026-12-19",
       "categories": {
         "Improvements": [
-          "Fix active license flicker, client status/control labels, and remove Draft PR footer."
+          "Reuse existing Drive folder and sheet IDs in 1-Click Connect and add Test Connection."
         ]
       }
     }
   },
-  "macVersion": "1.0.165",
-  "macDownloadUrl": "https://github.com/banksetu/app/releases/download/v1.0.165/BankSetu-1.0.165-arm64.dmg"
+  "macVersion": "1.0.166",
+  "macDownloadUrl": "https://github.com/banksetu/app/releases/download/v1.0.166/BankSetu-1.0.166-arm64.dmg"
 }
