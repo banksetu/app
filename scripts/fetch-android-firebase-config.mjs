@@ -12,11 +12,25 @@ const now = Math.floor(Date.now() / 1000);
 const claim = `${part({alg:'RS256',typ:'JWT'})}.${part({iss:account.client_email,scope:'https://www.googleapis.com/auth/cloud-platform',aud:'https://oauth2.googleapis.com/token',iat:now,exp:now+3600})}`;
 const key = createPrivateKey(account.private_key.replace(/\\n/g, '\n'));
 const signed = `${claim}.${sign('RSA-SHA256', Buffer.from(claim), key).toString('base64url')}`;
-const oauth = await fetch('https://oauth2.googleapis.com/token', {method:'POST',body:new URLSearchParams({grant_type:'urn:ietf:params:oauth:grant-type:jwt-bearer',assertion:signed})});
+async function fetchWithRetry(url, options) {
+  let lastError;
+  for (let attempt = 1; attempt <= 4; attempt++) {
+    try {
+      const response = await fetch(url, { ...options, signal: AbortSignal.timeout(20000) });
+      if (response.status < 500 && response.status !== 429) return response;
+      lastError = Error(`HTTP ${response.status} from ${url}`);
+    } catch (error) {
+      lastError = error;
+    }
+    if (attempt < 4) await new Promise(resolve => setTimeout(resolve, attempt * 3000));
+  }
+  throw lastError;
+}
+const oauth = await fetchWithRetry('https://oauth2.googleapis.com/token', {method:'POST',body:new URLSearchParams({grant_type:'urn:ietf:params:oauth:grant-type:jwt-bearer',assertion:signed})});
 const auth = await oauth.json();
 if (!oauth.ok || !auth.access_token) throw Error('Firebase service account OAuth request failed.');
 async function api(path, options) {
-  const response = await fetch(`https://firebase.googleapis.com/v1beta1/${path}`, { ...options, headers:{authorization:`Bearer ${auth.access_token}`,'content-type':'application/json'} });
+  const response = await fetchWithRetry(`https://firebase.googleapis.com/v1beta1/${path}`, { ...options, headers:{authorization:`Bearer ${auth.access_token}`,'content-type':'application/json'} });
   const value = await response.json();
   if (!response.ok) throw Error(`Firebase Management API ${response.status}: ${value.error?.message || 'unavailable'}`);
   return value;
@@ -44,7 +58,7 @@ if (content.project_info?.project_id !== project || !content.client?.some(client
 writeFileSync('android/app/google-services.json', `${JSON.stringify(content)}\n`, {mode:0o600});
 console.log('Verified Firebase Android app config for production package.');
 // A dry run cannot notify a real device; distinguish disabled API or missing IAM from a fake token.
-const check = await fetch(`https://fcm.googleapis.com/v1/projects/${project}/messages:send`, {
+const check = await fetchWithRetry(`https://fcm.googleapis.com/v1/projects/${project}/messages:send`, {
   method:'POST', headers:{authorization:`Bearer ${auth.access_token}`,'content-type':'application/json'},
   body:JSON.stringify({validate_only:true,message:{token:'A'.repeat(160),notification:{title:'Bank Setu',body:'Sender preflight only'}}}),
 });

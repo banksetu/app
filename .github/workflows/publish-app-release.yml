@@ -24,6 +24,7 @@ on:
       - scripts/prepare-windows-electron.mjs
       - scripts/client-setup.test.mjs
       - scripts/auth-navigation.test.mjs
+      - scripts/fetch-android-firebase-config.mjs
       - scripts/macos-release.test.mjs
       - scripts/prepare-macos-icon.sh
       - scripts/license-ui.test.mjs
