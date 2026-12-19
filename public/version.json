@@ -1,19 +1,19 @@
 {
-  "latestVersion": "1.0.162",
-  "downloadUrl": "https://github.com/banksetu/app/releases/download/v1.0.162/BankSetu-Setup-1.0.162-x64.exe",
+  "latestVersion": "1.0.163",
+  "downloadUrl": "https://github.com/banksetu/app/releases/download/v1.0.163/BankSetu-Setup-1.0.163-x64.exe",
   "notes": "See What's New in This Version.",
-  "version": "1.0.162",
-  "releaseTag": "v1.0.162",
-  "releaseUrl": "https://github.com/banksetu/app/releases/tag/v1.0.162",
-  "releaseDate": "2026-12-18",
-  "windowsVersion": "1.0.162",
-  "androidBuild": 1000162,
-  "windowsDownloadUrl": "https://github.com/banksetu/app/releases/download/v1.0.162/BankSetu-Setup-1.0.162-x64.exe",
-  "androidDownloadUrl": "https://github.com/banksetu/app/releases/download/v1.0.162/BankSetu-Android-1000162.apk",
+  "version": "1.0.163",
+  "releaseTag": "v1.0.163",
+  "releaseUrl": "https://github.com/banksetu/app/releases/tag/v1.0.163",
+  "releaseDate": "2026-12-19",
+  "windowsVersion": "1.0.163",
+  "androidBuild": 1000163,
+  "windowsDownloadUrl": "https://github.com/banksetu/app/releases/download/v1.0.163/BankSetu-Setup-1.0.163-x64.exe",
+  "androidDownloadUrl": "https://github.com/banksetu/app/releases/download/v1.0.163/BankSetu-Android-1000163.apk",
   "changelog": {
     "windows": {
-      "version": "1.0.162",
-      "releaseDate": "2026-12-18",
+      "version": "1.0.163",
+      "releaseDate": "2026-12-19",
       "categories": {
         "Improvements": [
           "Maintenance and reliability updates."
@@ -21,8 +21,8 @@
       }
     },
     "android": {
-      "version": "1.0.162",
-      "releaseDate": "2026-12-18",
+      "version": "1.0.163",
+      "releaseDate": "2026-12-19",
       "categories": {
         "Improvements": [
           "Maintenance and reliability updates."
@@ -30,6 +30,6 @@
       }
     }
   },
-  "macVersion": "1.0.162",
-  "macDownloadUrl": "https://github.com/banksetu/app/releases/download/v1.0.162/BankSetu-1.0.162-arm64.dmg"
+  "macVersion": "1.0.163",
+  "macDownloadUrl": "https://github.com/banksetu/app/releases/download/v1.0.163/BankSetu-1.0.163-arm64.dmg"
 }
