@@ -292,29 +292,81 @@ export default function OneClickGoogleConnect({
       const folderName = `Bank Setu - ${label}`;
       const escapedFolderName = folderName.replace(/\\/g, "\\\\").replace(/'/g, "\\'");
 
-      const exactFolders = await googleApi<{ files?: Array<{ id?: string; name?: string }> }>(
-        `https://www.googleapis.com/drive/v3/files?${new URLSearchParams({
-          q: `name = '${escapedFolderName}' and mimeType = 'application/vnd.google-apps.folder' and trashed = false`,
-          fields: "files(id,name)",
-          orderBy: "createdTime asc",
-          pageSize: "5",
-        })}`,
-        accessToken
-      );
-
       let reusedExisting = false;
-      folderId = String(exactFolders.files?.[0]?.id || "");
+      let preferredFolderId = String(initialState?.photoFolderId || connection.photoFolderId || "").trim();
+      let preferredSheetId = String(initialState?.spreadsheetId || connection.spreadsheetId || "").trim();
+
+      if (!preferredFolderId || !preferredSheetId) {
+        try {
+          const remoteSetup = await callBankSetuWorker<{
+            photoFolderId?: string;
+            spreadsheetId?: string;
+          }>("/get-google-setup", {});
+          if (!preferredFolderId && remoteSetup.photoFolderId) {
+            preferredFolderId = String(remoteSetup.photoFolderId).trim();
+          }
+          if (!preferredSheetId && remoteSetup.spreadsheetId) {
+            preferredSheetId = String(remoteSetup.spreadsheetId).trim();
+          }
+        } catch {
+          /* Ignore if worker setup is not yet available */
+        }
+      }
+
+      if (preferredFolderId) {
+        try {
+          const existingFolder = await googleApi<{ id?: string; trashed?: boolean }>(
+            `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(preferredFolderId)}?fields=id,trashed`,
+            accessToken
+          );
+          if (existingFolder.id && !existingFolder.trashed) {
+            folderId = existingFolder.id;
+            reusedExisting = true;
+          }
+        } catch {
+          /* Ignore if previously saved folder is inaccessible on this Google account */
+        }
+      }
+
+      if (preferredSheetId) {
+        try {
+          const existingSheet = await googleApi<{ id?: string; trashed?: boolean }>(
+            `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(preferredSheetId)}?fields=id,trashed`,
+            accessToken
+          );
+          if (existingSheet.id && !existingSheet.trashed) {
+            spreadsheetId = existingSheet.id;
+            reusedExisting = true;
+          }
+        } catch {
+          /* Ignore if previously saved sheet is inaccessible on this Google account */
+        }
+      }
+
       if (!folderId) {
-        const bankSetuFolders = await googleApi<{ files?: Array<{ id?: string; name?: string }> }>(
+        const exactFolders = await googleApi<{ files?: Array<{ id?: string; name?: string }> }>(
           `https://www.googleapis.com/drive/v3/files?${new URLSearchParams({
-            q: `name contains 'Bank Setu' and mimeType = 'application/vnd.google-apps.folder' and trashed = false`,
+            q: `name = '${escapedFolderName}' and mimeType = 'application/vnd.google-apps.folder' and trashed = false`,
             fields: "files(id,name)",
             orderBy: "createdTime asc",
             pageSize: "5",
           })}`,
           accessToken
         );
-        folderId = String(bankSetuFolders.files?.[0]?.id || "");
+
+        folderId = String(exactFolders.files?.[0]?.id || "");
+        if (!folderId) {
+          const bankSetuFolders = await googleApi<{ files?: Array<{ id?: string; name?: string }> }>(
+            `https://www.googleapis.com/drive/v3/files?${new URLSearchParams({
+              q: `name contains 'Bank Setu' and mimeType = 'application/vnd.google-apps.folder' and trashed = false`,
+              fields: "files(id,name)",
+              orderBy: "createdTime asc",
+              pageSize: "5",
+            })}`,
+            accessToken
+          );
+          folderId = String(bankSetuFolders.files?.[0]?.id || "");
+        }
       }
 
       if (!folderId) {
@@ -333,7 +385,7 @@ export default function OneClickGoogleConnect({
         folderId = String(folder.id || "");
         if (!folderId) throw new Error("Google Drive फ़ोल्डर नहीं बन सका।");
         createdResources = true;
-      } else {
+      } else if (!spreadsheetId) {
         reusedExisting = true;
         const existingSheets = await googleApi<{ files?: Array<{ id?: string; name?: string }> }>(
           `https://www.googleapis.com/drive/v3/files?${new URLSearchParams({
@@ -500,6 +552,86 @@ export default function OneClickGoogleConnect({
     }
   };
 
+  const testConnection = async () => {
+    if (busy) return;
+    setBusy(true);
+    setErrorMessage("");
+    setStatusMessage("Google Drive और Sheet कनेक्शन की जाँच हो रही है…");
+    try {
+      const setup = await callBankSetuWorker<{
+        tenantId?: string;
+        connectionMode?: string;
+        spreadsheetId?: string;
+        photoFolderId?: string;
+        googleEmail?: string;
+        apiUrl?: string;
+        bridgeUrl?: string;
+      }>("/get-google-setup", {});
+
+      const boundSheetId = String(setup.spreadsheetId || connection.spreadsheetId || "").trim();
+      const boundFolderId = String(setup.photoFolderId || connection.photoFolderId || "").trim();
+      const apiUrl = String(setup.apiUrl || setup.bridgeUrl || "").trim();
+
+      if (!boundSheetId || !boundFolderId) {
+        setStatusMessage("");
+        setErrorMessage(
+          "अभी कोई Google Sheet या Drive Folder इस वर्कस्पेस से जुड़ा नहीं है। पहले 1-Click Connect या Manual Setup पूरा करें।"
+        );
+        return;
+      }
+
+      if (!apiUrl) {
+        setStatusMessage(
+          `Google Account (${setup.googleEmail || connection.googleEmail || "Connected"}) जुड़ा है। Sheet ID: ${boundSheetId} · Folder ID: ${boundFolderId} (Apps Script Bridge URL अभी सेट नहीं है)`
+        );
+        return;
+      }
+
+      const probeUrl = `${apiUrl}${apiUrl.includes("?") ? "&" : "?"}action=status`;
+      const response = await fetch(probeUrl, { method: "GET" });
+      const payload = (await response.json().catch(() => ({}))) as {
+        ok?: boolean;
+        error?: string;
+        tenantId?: string;
+        spreadsheetId?: string;
+        photoFolderId?: string;
+        dataApiReady?: boolean;
+      };
+
+      if (!response.ok || payload.ok === false) {
+        throw new Error(payload.error || `Apps Script Bridge ने HTTP ${response.status} त्रुटि दी।`);
+      }
+
+      const mismatches: string[] = [];
+      if (setup.tenantId && payload.tenantId && payload.tenantId !== setup.tenantId) {
+        mismatches.push(`Workspace Tenant (${payload.tenantId} ≠ ${setup.tenantId})`);
+      }
+      if (payload.spreadsheetId && payload.spreadsheetId !== boundSheetId) {
+        mismatches.push(`Sheet ID (${payload.spreadsheetId} ≠ ${boundSheetId})`);
+      }
+      if (payload.photoFolderId && payload.photoFolderId !== boundFolderId) {
+        mismatches.push(`Folder ID (${payload.photoFolderId} ≠ ${boundFolderId})`);
+      }
+
+      if (mismatches.length > 0) {
+        setStatusMessage("");
+        setErrorMessage(
+          `Sync Mismatch पाया गया: ${mismatches.join(", ")}। कृपया Apps Script Bridge को इसी Sheet और Folder ID के साथ दोबारा कनेक्ट करें।`
+        );
+        return;
+      }
+
+      setStatusMessage(
+        `✅ Connection Test सफल! Workspace (${setup.tenantId || "Active"}), Sheet ID (${boundSheetId}) और Drive Folder (${boundFolderId}) पूरी तरह सिंक हैं।`
+      );
+    } catch (reason: unknown) {
+      setStatusMessage("");
+      setErrorMessage(reason instanceof Error ? reason.message : "Connection Test असफल रहा।");
+    } finally {
+      setBusy(false);
+    }
+  };
+
   return (
     <div style={boxStyle}>
       <div style={headerRowStyle}>
@@ -540,6 +672,14 @@ export default function OneClickGoogleConnect({
               style={{ ...primaryButtonStyle, opacity: locked || disabled ? 0.72 : 1 }}
             >
               {busy ? "कनेक्ट हो रहा है…" : "🔄 Switch / Connect New Google Drive"}
+            </button>
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => void testConnection()}
+              style={{ ...secondaryButtonStyle, opacity: busy ? 0.72 : 1 }}
+            >
+              {busy ? "जाँच हो रही है…" : "🧪 Test Connection"}
             </button>
             <button
               type="button"
@@ -663,6 +803,16 @@ const primaryButtonStyle = {
   background: "#63e2c4",
   color: "#06242a",
   fontWeight: 800,
+  cursor: "pointer",
+};
+
+const secondaryButtonStyle = {
+  padding: "11px 14px",
+  border: "1px solid rgba(99, 226, 196, 0.45)",
+  borderRadius: 9,
+  background: "rgba(99, 226, 196, 0.12)",
+  color: "var(--app-dark-text, #d8fff4)",
+  fontWeight: 700,
   cursor: "pointer",
 };
 

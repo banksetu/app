@@ -2375,15 +2375,64 @@ async function handleOneClickGoogle(request, env, actor, route) {
   }
 
   const body = await request.json().catch(() => ({}));
-  const spreadsheetId = String(body.spreadsheetId || "").trim();
-  const photoFolderId = String(body.photoFolderId || "").trim();
+  const requestedSpreadsheetId = String(body.spreadsheetId || "").trim();
+  const requestedPhotoFolderId = String(body.photoFolderId || "").trim();
   const googleEmail = String(body.googleEmail || "").trim();
-  if (!/^[A-Za-z0-9_-]{20,120}$/.test(spreadsheetId) || !/^[A-Za-z0-9_-]{20,120}$/.test(photoFolderId)) {
+  if (!/^[A-Za-z0-9_-]{20,120}$/.test(requestedSpreadsheetId) || !/^[A-Za-z0-9_-]{20,120}$/.test(requestedPhotoFolderId)) {
     return json({ error: "Invalid Google Sheet or Folder ID." }, 400);
   }
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(googleEmail)) {
     return json({ error: "Invalid Google account email." }, 400);
   }
+
+  const existingDoc = await firestoreRequest(env, settingsPath).catch((error) =>
+    error.status === 404 ? null : Promise.reject(error)
+  );
+  const existing = existingDoc ? decodeFields(existingDoc.fields || {}) : {};
+  const existingSpreadsheetId = String(existing.spreadsheetId || "").trim();
+  const existingPhotoFolderId = String(existing.photoFolderId || "").trim();
+  const useExistingIds =
+    body.forceNew !== true &&
+    /^[A-Za-z0-9_-]{20,120}$/.test(existingSpreadsheetId) &&
+    /^[A-Za-z0-9_-]{20,120}$/.test(existingPhotoFolderId);
+
+  const spreadsheetId = useExistingIds ? existingSpreadsheetId : requestedSpreadsheetId;
+  const photoFolderId = useExistingIds ? existingPhotoFolderId : requestedPhotoFolderId;
+  const actorTenantId = String(actor.tenantId || actor.profile?.tenantId || actor.uid || "").trim();
+
+  for (const resourceId of [spreadsheetId, photoFolderId]) {
+    const bindingPath = `/googleResourceBindings/${encodeURIComponent(resourceId)}`;
+    const bindingDoc = await firestoreRequest(env, bindingPath).catch((error) =>
+      error.status === 404 ? null : Promise.reject(error)
+    );
+    if (bindingDoc) {
+      const binding = decodeFields(bindingDoc.fields || {});
+      const boundTenantId = String(binding.tenantId || "").trim();
+      if (boundTenantId && actorTenantId && boundTenantId !== actorTenantId) {
+        return json(
+          { error: "This Google Sheet or Drive Folder is already bound to another workspace." },
+          409
+        );
+      }
+    } else if (actorTenantId) {
+      await firestoreRequest(env, bindingPath, {
+        method: "PATCH",
+        body: JSON.stringify({
+          fields: encodeFields({
+            tenantId: actorTenantId,
+            ownerUid: actor.uid,
+            updatedAt: new Date().toISOString(),
+          }),
+        }),
+      }).catch(() => undefined);
+    }
+  }
+
+  const hasExistingBridge = Boolean(String(existing.apiUrl || existing.bridgeUrl || "").trim());
+  const connectionMode = hasExistingBridge
+    ? String(existing.connectionMode || "").trim() || "option-b"
+    : "one-click-oauth";
+
   await firestoreRequest(env, settingsPath + "?updateMask.fieldPaths=spreadsheetId&updateMask.fieldPaths=photoFolderId&updateMask.fieldPaths=googleEmail&updateMask.fieldPaths=connectionMode&updateMask.fieldPaths=oneClickConnected&updateMask.fieldPaths=connectedAt&updateMask.fieldPaths=updatedAt&updateMask.fieldPaths=updatedBy", {
     method: "PATCH",
     body: JSON.stringify({
@@ -2391,7 +2440,7 @@ async function handleOneClickGoogle(request, env, actor, route) {
         spreadsheetId,
         photoFolderId,
         googleEmail,
-        connectionMode: "one-click-oauth",
+        connectionMode,
         oneClickConnected: true,
         connectedAt: new Date().toISOString(),
         updatedAt: new Date().toISOString(),
@@ -2399,7 +2448,7 @@ async function handleOneClickGoogle(request, env, actor, route) {
       }),
     }),
   });
-  return json({ success: true, connected: true, spreadsheetId, photoFolderId, googleEmail });
+  return json({ success: true, connected: true, spreadsheetId, photoFolderId, googleEmail, connectionMode });
 }
 
 export default {
