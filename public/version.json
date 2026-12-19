@@ -1,18 +1,18 @@
 {
-  "latestVersion": "1.0.164",
-  "downloadUrl": "https://github.com/banksetu/app/releases/download/v1.0.164/BankSetu-Setup-1.0.164-x64.exe",
+  "latestVersion": "1.0.165",
+  "downloadUrl": "https://github.com/banksetu/app/releases/download/v1.0.165/BankSetu-Setup-1.0.165-x64.exe",
   "notes": "See What's New in This Version.",
-  "version": "1.0.164",
-  "releaseTag": "v1.0.164",
-  "releaseUrl": "https://github.com/banksetu/app/releases/tag/v1.0.164",
+  "version": "1.0.165",
+  "releaseTag": "v1.0.165",
+  "releaseUrl": "https://github.com/banksetu/app/releases/tag/v1.0.165",
   "releaseDate": "2026-12-19",
-  "windowsVersion": "1.0.164",
-  "androidBuild": 1000164,
-  "windowsDownloadUrl": "https://github.com/banksetu/app/releases/download/v1.0.164/BankSetu-Setup-1.0.164-x64.exe",
-  "androidDownloadUrl": "https://github.com/banksetu/app/releases/download/v1.0.164/BankSetu-Android-1000164.apk",
+  "windowsVersion": "1.0.165",
+  "androidBuild": 1000165,
+  "windowsDownloadUrl": "https://github.com/banksetu/app/releases/download/v1.0.165/BankSetu-Setup-1.0.165-x64.exe",
+  "androidDownloadUrl": "https://github.com/banksetu/app/releases/download/v1.0.165/BankSetu-Android-1000165.apk",
   "changelog": {
     "windows": {
-      "version": "1.0.164",
+      "version": "1.0.165",
       "releaseDate": "2026-12-19",
       "categories": {
         "Improvements": [
@@ -21,7 +21,7 @@
       }
     },
     "android": {
-      "version": "1.0.164",
+      "version": "1.0.165",
       "releaseDate": "2026-12-19",
       "categories": {
         "Improvements": [
@@ -30,6 +30,6 @@
       }
     }
   },
-  "macVersion": "1.0.164",
-  "macDownloadUrl": "https://github.com/banksetu/app/releases/download/v1.0.164/BankSetu-1.0.164-arm64.dmg"
+  "macVersion": "1.0.165",
+  "macDownloadUrl": "https://github.com/banksetu/app/releases/download/v1.0.165/BankSetu-1.0.165-arm64.dmg"
 }
