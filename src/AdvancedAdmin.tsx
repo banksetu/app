@@ -273,9 +273,7 @@ function ConnectionSettings({ allowConnectionSettings = false, isMasterOwner = f
       setPassword("");
 
       setMessage(
-
-        "Administrator control unlocked successfully."
-
+        isClientAdmin ? "Client control unlocked successfully." : "Administrator control unlocked successfully."
       );
 
       /*
@@ -301,9 +299,7 @@ function ConnectionSettings({ allowConnectionSettings = false, isMasterOwner = f
       console.error(error);
 
       setMessage(
-
-        "Admin verification failed. Please check your password."
-
+        isClientAdmin ? "Client verification failed. Please check your password." : "Admin verification failed. Please check your password."
       );
 
     } finally {
@@ -328,9 +324,7 @@ function ConnectionSettings({ allowConnectionSettings = false, isMasterOwner = f
     setApiUrl(savedUrl);
 
     setMessage(
-
-      "Administrator control locked."
-
+      isClientAdmin ? "Client control locked." : "Administrator control locked."
     );
 
   };
@@ -338,7 +332,7 @@ function ConnectionSettings({ allowConnectionSettings = false, isMasterOwner = f
   const saveConnection = async () => {
     if (!unlocked) {
       setMessage(
-        "Administrator verification is required before changing the API connection."
+        isClientAdmin ? "Client verification is required before changing the API connection." : "Administrator verification is required before changing the API connection."
       );
       setShowAuthBox(true);
       return;
@@ -748,7 +742,7 @@ function ConnectionSettings({ allowConnectionSettings = false, isMasterOwner = f
 
         <h1 style={styles.heading}>
 
-          Advanced Administrator Control
+          {isClientAdmin ? "Advanced Client Control" : "Advanced Administrator Control"}
 
         </h1>
 
@@ -770,7 +764,7 @@ function ConnectionSettings({ allowConnectionSettings = false, isMasterOwner = f
 
             <p style={styles.sectionLabel}>
 
-              ADMIN SECURITY
+              {isClientAdmin ? "CLIENT SECURITY" : "ADMIN SECURITY"}
 
             </p>
 
@@ -809,13 +803,7 @@ function ConnectionSettings({ allowConnectionSettings = false, isMasterOwner = f
         </div>
 
         <p style={styles.securityText}>
-
-          API connection changes require the current
-
-          administrator password. The password is used only
-
-          for Firebase verification and is not stored.
-
+          API connection changes require the current {isClientAdmin ? "client" : "administrator"} password. The password is used only for verification and is not stored.
         </p>
 
         {!unlocked && (
@@ -830,7 +818,7 @@ function ConnectionSettings({ allowConnectionSettings = false, isMasterOwner = f
 
           >
 
-            🔐 Verify Administrator
+            {isClientAdmin ? "🔐 Verify Client" : "🔐 Verify Administrator"}
 
           </button>
 
@@ -848,7 +836,7 @@ function ConnectionSettings({ allowConnectionSettings = false, isMasterOwner = f
 
           >
 
-            🔒 Lock Administrator Control
+            {isClientAdmin ? "🔒 Lock Client Control" : "🔒 Lock Administrator Control"}
 
           </button>
 
@@ -862,13 +850,13 @@ function ConnectionSettings({ allowConnectionSettings = false, isMasterOwner = f
 
           <p style={styles.sectionLabel}>
 
-            ADMIN VERIFICATION
+            {isClientAdmin ? "CLIENT VERIFICATION" : "ADMIN VERIFICATION"}
 
           </p>
 
           <h2 style={styles.authTitle}>
 
-            Confirm Administrator Password
+            {isClientAdmin ? "Confirm Client Password" : "Confirm Administrator Password"}
 
           </h2>
 
@@ -876,7 +864,7 @@ function ConnectionSettings({ allowConnectionSettings = false, isMasterOwner = f
 
             Enter the password of the currently logged-in
 
-            administrator account.
+            {isClientAdmin ? " client account." : " administrator account."}
 
           </p>
 
@@ -886,7 +874,7 @@ function ConnectionSettings({ allowConnectionSettings = false, isMasterOwner = f
 
             value={password}
 
-            placeholder="Current admin password"
+            placeholder={isClientAdmin ? "Current client password" : "Current admin password"}
 
             onChange={(e) =>
 

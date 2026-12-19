@@ -97,7 +97,7 @@ export default function ClientGoogleSetup({ enabled, placement = "onboarding", c
   if (placement === "onboarding" && config?.hasWorkspace && registrationSaved && config.dataApiReady && !completedThisSession) return null;
   if (placement === "manage" && !connectionUnlocked) return <div style={{border:"1px solid #37646c",borderRadius:10,padding:16,marginTop:16,background:"rgba(4,24,32,.72)"}}>
     <h3 style={{color:"var(--app-dark-text, #eef7f7)",marginTop:0}}>Google Sheet / Drive connection 🔒</h3>
-    <p style={{lineHeight:1.6,marginBottom:0}}>यह connection सुरक्षित रूप से locked है। मौजूदा Sheet, Drive folder और bridge settings बदलने या restore करने के लिए ऊपर <strong>Verify Administrator</strong> करके unlock करें।</p>
+    <p style={{lineHeight:1.6,marginBottom:0}}>यह connection सुरक्षित रूप से locked है। मौजूदा Sheet, Drive folder और bridge settings बदलने या restore करने के लिए ऊपर <strong>Verify Client</strong> करके unlock करें।</p>
     {config?.googleEmail && <p style={{fontSize:13,opacity:.85}}>Connected Google account: {config.googleEmail}</p>}
   </div>;
 

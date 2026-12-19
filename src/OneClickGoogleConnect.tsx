@@ -202,7 +202,7 @@ export default function OneClickGoogleConnect({
   const connectOneClick = async () => {
     if (locked) {
       setStatusMessage("");
-      setErrorMessage("पहले ऊपर '🔐 Verify Administrator' बटन से अनलॉक करें, फिर 1-Click Connect दबाएँ।");
+      setErrorMessage(`पहले ऊपर '${roleLabel === "Client Admin" ? "🔐 Verify Client" : "🔐 Verify Administrator"}' बटन से अनलॉक करें, फिर 1-Click Connect दबाएँ।`);
       return;
     }
     if (disabled) {
@@ -449,7 +449,7 @@ export default function OneClickGoogleConnect({
     if (busy) return;
     if (locked) {
       setStatusMessage("");
-      setErrorMessage("पहले ऊपर '🔐 Verify Administrator' बटन से अनलॉक करें, फिर कनेक्शन हटाएँ।");
+      setErrorMessage(`पहले ऊपर '${roleLabel === "Client Admin" ? "🔐 Verify Client" : "🔐 Verify Administrator"}' बटन से अनलॉक करें, फिर कनेक्शन हटाएँ।`);
       return;
     }
     const confirmed = await confirmAction(
@@ -520,7 +520,7 @@ export default function OneClickGoogleConnect({
 
       {locked ? (
         <p style={warnStyle}>
-          कनेक्शन बदलने या नया Google Drive जोड़ने के लिए पहले ऊपर <strong>Verify Administrator</strong> से अनलॉक करें।
+          कनेक्शन बदलने या नया Google Drive जोड़ने के लिए पहले ऊपर <strong>{roleLabel === "Client Admin" ? "Verify Client" : "Verify Administrator"}</strong> से अनलॉक करें।
         </p>
       ) : null}
 

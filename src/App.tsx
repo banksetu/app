@@ -316,7 +316,8 @@ function App() {
           licenseUnsubscribeRef.current?.();
           licenseUnsubscribeRef.current=onSnapshot(doc(db,"tenantLicenses",profile.tenantId),{includeMetadataChanges:true},snapshot=>{
             if(auth.currentUser?.uid!==user.uid||activeProfile.current?.tenantId!==profile.tenantId||snapshot.metadata.fromCache)return;
-            denyLicense("checking","Verifying the latest license authorization…");
+            const liveStatus=String(snapshot.data()?.status||"").toLowerCase();
+            if(!liveStatus||liveStatus!=="active")denyLicense("checking","Verifying the latest license authorization…");
             void checkLicense(user,activeProfile.current!,navigator.onLine);
           },()=>{denyLicense("unverified","License permissions could not be verified. Existing records remain accessible.");});
         }

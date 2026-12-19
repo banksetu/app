@@ -1807,7 +1807,6 @@ function CustomizeLayoutStudioCore({ mode, bankName, bankValues = {}, accountRol
       <button type="button" onClick={onBackToSetup}>
         <span className="ls-workflow-number">⚙</span><span><strong>Bank Settings</strong></span>
       </button>
-      <div className="ls-sidebar-foot">Draft PR #100 · No production changes</div>
     </nav>
     <details className="ls-tool-card ls-word-suite" open>
       <summary><span className="ls-tool-icon" aria-hidden="true">W</span><span><strong>MS Word-style Tools</strong><small>Free BANK SETU ribbon · Text, layout, shapes, fields and preview</small></span><span aria-hidden="true">⌄</span></summary>

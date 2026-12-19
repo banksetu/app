@@ -410,7 +410,7 @@ function Dashboard({ onLogout, userRole, accountRole, licenseReadOnly = true, li
 
     useState<PageName>("dashboard");
 
-  useEffect(() => { if (!licenseReadOnly)return;let active=true;queueMicrotask(()=>{if(active)setActivePage("license-management");});return()=>{active=false;}; }, [licenseReadOnly]);
+  useEffect(() => { if (!licenseReadOnly || licensePermission.state === "checking")return;let active=true;queueMicrotask(()=>{if(active)setActivePage("license-management");});return()=>{active=false;}; }, [licenseReadOnly, licensePermission.state]);
 
   const [mobileMenuOpen, setMobileMenuOpen] =
 
@@ -2675,7 +2675,7 @@ function Dashboard({ onLogout, userRole, accountRole, licenseReadOnly = true, li
 
             <StatusRow
 
-              name="Firebase Authentication"
+              name={canControlGlobalDashboard ? "Firebase Authentication" : "Authentication"}
 
               value="Connected"
 
@@ -2685,7 +2685,7 @@ function Dashboard({ onLogout, userRole, accountRole, licenseReadOnly = true, li
 
             <StatusRow
 
-              name="Firebase Hosting"
+              name={canControlGlobalDashboard ? "Firebase Hosting" : "Hosting"}
 
               value="Online"
 
@@ -2695,7 +2695,7 @@ function Dashboard({ onLogout, userRole, accountRole, licenseReadOnly = true, li
 
             <StatusRow
 
-              name="Google Sheet API"
+              name={canControlGlobalDashboard ? "Google Sheet API" : "Google Sheet & API"}
 
               value={
 
