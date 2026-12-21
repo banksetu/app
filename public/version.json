@@ -1,21 +1,22 @@
 {
-  "latestVersion": "1.0.170",
-  "downloadUrl": "https://github.com/banksetu/app/releases/download/v1.0.170/BankSetu-Setup-1.0.170-x64.exe",
+  "latestVersion": "1.0.171",
+  "downloadUrl": "https://github.com/banksetu/app/releases/download/v1.0.171/BankSetu-Setup-1.0.171-x64.exe",
   "notes": "See What's New in This Version.",
-  "version": "1.0.170",
-  "releaseTag": "v1.0.170",
-  "releaseUrl": "https://github.com/banksetu/app/releases/tag/v1.0.170",
+  "version": "1.0.171",
+  "releaseTag": "v1.0.171",
+  "releaseUrl": "https://github.com/banksetu/app/releases/tag/v1.0.171",
   "releaseDate": "2026-12-21",
-  "windowsVersion": "1.0.170",
-  "androidBuild": 1000170,
-  "windowsDownloadUrl": "https://github.com/banksetu/app/releases/download/v1.0.170/BankSetu-Setup-1.0.170-x64.exe",
-  "androidDownloadUrl": "https://github.com/banksetu/app/releases/download/v1.0.170/BankSetu-Android-1000170.apk",
+  "windowsVersion": "1.0.171",
+  "androidBuild": 1000171,
+  "windowsDownloadUrl": "https://github.com/banksetu/app/releases/download/v1.0.171/BankSetu-Setup-1.0.171-x64.exe",
+  "androidDownloadUrl": "https://github.com/banksetu/app/releases/download/v1.0.171/BankSetu-Android-1000171.apk",
   "changelog": {
     "windows": {
-      "version": "1.0.170",
+      "version": "1.0.171",
       "releaseDate": "2026-12-21",
       "categories": {
         "Improvements": [
+          "Re-trigger One-Click App Release with latest Worker Sync Bridge and ClientGoogleSetup.",
           "Trigger One-Click App Release with latest ClientGoogleSetup and Worker Sync Bridge.",
           "Return tenantId and licenseEnforcementVersion from Worker sync bridge status.",
           "Return activeIds/deletedIds in Worker sync bridge and hide Option B after 1-Click Connect."
@@ -23,10 +24,11 @@
       }
     },
     "android": {
-      "version": "1.0.170",
+      "version": "1.0.171",
       "releaseDate": "2026-12-21",
       "categories": {
         "Improvements": [
+          "Re-trigger One-Click App Release with latest Worker Sync Bridge and ClientGoogleSetup.",
           "Trigger One-Click App Release with latest ClientGoogleSetup and Worker Sync Bridge.",
           "Return tenantId and licenseEnforcementVersion from Worker sync bridge status.",
           "Return activeIds/deletedIds in Worker sync bridge and hide Option B after 1-Click Connect."
@@ -34,6 +36,6 @@
       }
     }
   },
-  "macVersion": "1.0.170",
-  "macDownloadUrl": "https://github.com/banksetu/app/releases/download/v1.0.170/BankSetu-1.0.170-arm64.dmg"
+  "macVersion": "1.0.171",
+  "macDownloadUrl": "https://github.com/banksetu/app/releases/download/v1.0.171/BankSetu-1.0.171-arm64.dmg"
 }
