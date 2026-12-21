@@ -1,35 +1,35 @@
 {
-  "latestVersion": "1.0.167",
-  "downloadUrl": "https://github.com/banksetu/app/releases/download/v1.0.167/BankSetu-Setup-1.0.167-x64.exe",
+  "latestVersion": "1.0.168",
+  "downloadUrl": "https://github.com/banksetu/app/releases/download/v1.0.168/BankSetu-Setup-1.0.168-x64.exe",
   "notes": "See What's New in This Version.",
-  "version": "1.0.167",
-  "releaseTag": "v1.0.167",
-  "releaseUrl": "https://github.com/banksetu/app/releases/tag/v1.0.167",
+  "version": "1.0.168",
+  "releaseTag": "v1.0.168",
+  "releaseUrl": "https://github.com/banksetu/app/releases/tag/v1.0.168",
   "releaseDate": "2026-12-21",
-  "windowsVersion": "1.0.167",
-  "androidBuild": 1000167,
-  "windowsDownloadUrl": "https://github.com/banksetu/app/releases/download/v1.0.167/BankSetu-Setup-1.0.167-x64.exe",
-  "androidDownloadUrl": "https://github.com/banksetu/app/releases/download/v1.0.167/BankSetu-Android-1000167.apk",
+  "windowsVersion": "1.0.168",
+  "androidBuild": 1000168,
+  "windowsDownloadUrl": "https://github.com/banksetu/app/releases/download/v1.0.168/BankSetu-Setup-1.0.168-x64.exe",
+  "androidDownloadUrl": "https://github.com/banksetu/app/releases/download/v1.0.168/BankSetu-Android-1000168.apk",
   "changelog": {
     "windows": {
-      "version": "1.0.167",
+      "version": "1.0.168",
       "releaseDate": "2026-12-21",
       "categories": {
         "Improvements": [
-          "Keep Sync & Backup menu and offline session active in 1-Click OAuth mode."
+          "Maintenance and reliability updates."
         ]
       }
     },
     "android": {
-      "version": "1.0.167",
+      "version": "1.0.168",
       "releaseDate": "2026-12-21",
       "categories": {
         "Improvements": [
-          "Keep Sync & Backup menu and offline session active in 1-Click OAuth mode."
+          "Maintenance and reliability updates."
         ]
       }
     }
   },
-  "macVersion": "1.0.167",
-  "macDownloadUrl": "https://github.com/banksetu/app/releases/download/v1.0.167/BankSetu-1.0.167-arm64.dmg"
+  "macVersion": "1.0.168",
+  "macDownloadUrl": "https://github.com/banksetu/app/releases/download/v1.0.168/BankSetu-1.0.168-arm64.dmg"
 }
