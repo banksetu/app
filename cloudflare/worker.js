@@ -1432,7 +1432,7 @@ async function handleMasterOperation(request, env, actor, route) {
     }
     if (!["client_admin","client_user"].includes(role)) return json({error:"Offline customer access requires a client workspace."},403);
     const config=await getGoogleSetupConfig(env,actor).then(response=>response.json());
-    if(config.connectionMode!=="option-b" || !config.dataApiReady || !config.hasWorkspace || config.workspaceStatus!=="active") return json({error:"Connect an active Option B workspace before enabling offline access."},409);
+    if(!["option-b", "one-click-oauth"].includes(config.connectionMode) || !config.dataApiReady || !config.hasWorkspace || config.workspaceStatus!=="active") return json({error:"Connect an active Google workspace before enabling offline access."},409);
     const issuedAt=Date.now();
     let offlineUntil=issuedAt+8*3600000;
     if(["client_admin","client_user"].includes(role)){
