@@ -1,4 +1,4 @@
-// Client Google setup & onboarding (hides manual Option B automatically once 1-Click OAuth succeeds).
+// Client Google setup & onboarding (automatically hides Option B once 1-Click OAuth succeeds).
 import OneClickGoogleConnect from "./OneClickGoogleConnect";
 import OptionBConnection from "./OptionBConnection";
 import { useEffect, useState } from "react";
