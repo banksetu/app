@@ -231,16 +231,18 @@ export default function ClientGoogleSetup({ enabled, placement = "onboarding", c
           }}
           disabled={!registrationSaved || workspaceStatus !== "active"}
           onConnected={async (state) => {
-            setConfig((current) => current ? { ...current, hasWorkspace: true, spreadsheetId: state.spreadsheetId, photoFolderId: state.photoFolderId, googleEmail: state.googleEmail } : current);
+            setConfig((current) => current ? { ...current, hasWorkspace: true, connectionMode: "one-click-oauth", spreadsheetId: state.spreadsheetId, photoFolderId: state.photoFolderId, googleEmail: state.googleEmail } : current);
             if (placement === "onboarding") {
               try { await finishSetup(); } catch { /* Local preview or pending worker sync */ }
             }
           }}
           onDisconnected={() => {
-            setConfig((current) => current ? { ...current, spreadsheetId: "", photoFolderId: "", googleEmail: "" } : current);
+            setConfig((current) => current ? { ...current, hasWorkspace: false, connectionMode: "", spreadsheetId: "", photoFolderId: "", googleEmail: "" } : current);
           }}
         />
-        <OptionBConnection tenantId={config?.tenantId || ""} disabled={!registrationSaved || workspaceStatus !== "active"} onConnected={placement==='onboarding'?finishSetup:undefined}/>
+        {!(config?.spreadsheetId && config?.photoFolderId && config?.connectionMode === "one-click-oauth") && (
+          <OptionBConnection tenantId={config?.tenantId || ""} disabled={!registrationSaved || workspaceStatus !== "active"} onConnected={placement==='onboarding'?finishSetup:undefined}/>
+        )}
       </>}
       {placement==='onboarding'&&wizardStep===3&&<div role="status"><h3>Registration Complete</h3><p>Your own Sheet, Drive folder and Apps Script bridge are verified for this tenant.</p><button type="button" style={buttonStyle} onClick={()=>window.location.reload()}>Open My Workspace</button></div>}
       {(placement === "manage" || wizardStep===1) && <form onSubmit={(event) => void saveRegistration(event)} style={registrationForm}>

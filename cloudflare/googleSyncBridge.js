@@ -98,7 +98,7 @@ async function syncCustomerObject(row, rowNumber) {
   const revision = await sha256Hex(JSON.stringify(row.slice(0, 27)));
   return {
     ...base,
-    recordId: cleanValue(row[24]),
+    recordId: cleanValue(row[24]) || `row-${rowNumber}`,
     revision,
     rowNumber,
   };
@@ -392,6 +392,15 @@ export async function handleClientSyncBridge(request, env, helpers) {
       });
     }
     const rows = await readSheetRows(spreadsheetId, "Sheet1!A2:AA", accessToken);
+    const activeIds = [];
+    const deletedIds = [];
+    for (let i = 0; i < rows.length; i++) {
+      const r = rows[i];
+      if (!r.slice(0, 3).some((v) => cleanValue(v)) && !cleanValue(r[24])) continue;
+      const rid = cleanValue(r[24]) || `row-${i + 2}`;
+      if (cleanValue(r[26]) === "true") deletedIds.push(rid);
+      else activeIds.push(rid);
+    }
     const remoteRevision = await sha256Hex(JSON.stringify(rows));
     return json({
       success: true,
@@ -400,6 +409,8 @@ export async function handleClientSyncBridge(request, env, helpers) {
       resetId: "",
       photoIndexVersion: 1,
       afsmVersion: 1,
+      activeIds,
+      deletedIds,
       remoteRevision,
       totalRows: rows.length,
     });
@@ -414,8 +425,9 @@ export async function handleClientSyncBridge(request, env, helpers) {
     const deletedIds = [];
     for (let i = 0; i < slice.length; i++) {
       const r = slice[i];
+      if (!r.slice(0, 3).some((v) => cleanValue(v)) && !cleanValue(r[24])) continue;
       if (cleanValue(r[26]) === "true") {
-        if (r[24]) deletedIds.push(cleanValue(r[24]));
+        deletedIds.push(cleanValue(r[24]) || `row-${cursor + i + 2}`);
       } else {
         customers.push(await syncCustomerObject(r, cursor + i + 2));
       }
@@ -502,7 +514,7 @@ export async function handleClientSyncBridge(request, env, helpers) {
     return json({ success: true, customer, matches });
   }
 
-  if (action === "syncCustomerOperation" || action === "saveCustomer" || action === "updateCustomer" || action === "deleteCustomer" || action === "markPassbookPrinted" || action === "markPassbookDelivered") {
+  if (action === "syncCustomerOperation" || action === "saveCustomer" || action === "updateCustomer" || action === "deleteCustomer" || action === "markPassbookPrinted" || action === "markPassbookDelivered" || action === "markAfsmSent") {
     const op = body.operation || {
       action,
       recordId: body.recordId || crypto.randomUUID(),
@@ -511,7 +523,7 @@ export async function handleClientSyncBridge(request, env, helpers) {
     };
     const rows = await readSheetRows(spreadsheetId, "Sheet1!A2:AA", accessToken);
     const targetRecordId = cleanValue(op.recordId);
-    let rowIdx = rows.findIndex((r) => cleanValue(r[24]) === targetRecordId);
+    let rowIdx = rows.findIndex((r, idx) => (cleanValue(r[24]) || `row-${idx + 2}`) === targetRecordId);
     if (rowIdx < 0 && op.customer?.accountNo) {
       rowIdx = rows.findIndex((r) => cleanValue(r[1]) === cleanValue(op.customer.accountNo) && cleanValue(r[26]) !== "true");
     }
@@ -559,6 +571,7 @@ export async function handleClientSyncBridge(request, env, helpers) {
       rowNumber,
       revision: saved.revision,
       deleted: op.action === "deleteCustomer",
+      rowDeleted: op.action === "deleteCustomer",
       driveDeleted: op.action === "deleteCustomer",
       customer: saved,
     });

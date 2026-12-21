@@ -2529,10 +2529,21 @@ export default {
       "access-control-allow-headers": "authorization, content-type",
       "vary": "Origin",
     };
+    const route = new URL(request.url).pathname;
+    if (route === "/client-sync-bridge" && request.method === "GET") {
+      const bridgeResult = await handleClientSyncBridge(request, env, { json, verifyActor, firestoreRequest, decodeFields, encodeFields });
+      return new Response(bridgeResult.body, {
+        status: bridgeResult.status,
+        headers: {
+          ...Object.fromEntries(bridgeResult.headers),
+          "access-control-allow-origin": allowedOrigin ? origin : "*",
+          "vary": "Origin",
+        },
+      });
+    }
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
     if (!allowedOrigin) return json({ error: "Origin is not allowed." }, 403, cors);
-    const route = new URL(request.url).pathname;
-    if (route === "/client-sync-bridge" && (request.method === "GET" || request.method === "POST")) {
+    if (route === "/client-sync-bridge" && request.method === "POST") {
       const bridgeResult = await handleClientSyncBridge(request, env, { json, verifyActor, firestoreRequest, decodeFields, encodeFields });
       return new Response(bridgeResult.body, { status: bridgeResult.status, headers: { ...Object.fromEntries(bridgeResult.headers), ...cors } });
     }
