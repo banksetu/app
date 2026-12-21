@@ -1,37 +1,37 @@
 {
-  "latestVersion": "1.0.173",
-  "downloadUrl": "https://github.com/banksetu/app/releases/download/v1.0.173/BankSetu-Setup-1.0.173-x64.exe",
+  "latestVersion": "1.0.174",
+  "downloadUrl": "https://github.com/banksetu/app/releases/download/v1.0.174/BankSetu-Setup-1.0.174-x64.exe",
   "notes": "See What's New in This Version.",
-  "version": "1.0.173",
-  "releaseTag": "v1.0.173",
-  "releaseUrl": "https://github.com/banksetu/app/releases/tag/v1.0.173",
+  "version": "1.0.174",
+  "releaseTag": "v1.0.174",
+  "releaseUrl": "https://github.com/banksetu/app/releases/tag/v1.0.174",
   "releaseDate": "2026-12-21",
-  "windowsVersion": "1.0.173",
-  "androidBuild": 1000173,
-  "windowsDownloadUrl": "https://github.com/banksetu/app/releases/download/v1.0.173/BankSetu-Setup-1.0.173-x64.exe",
-  "androidDownloadUrl": "https://github.com/banksetu/app/releases/download/v1.0.173/BankSetu-Android-1000173.apk",
+  "windowsVersion": "1.0.174",
+  "androidBuild": 1000174,
+  "windowsDownloadUrl": "https://github.com/banksetu/app/releases/download/v1.0.174/BankSetu-Setup-1.0.174-x64.exe",
+  "androidDownloadUrl": "https://github.com/banksetu/app/releases/download/v1.0.174/BankSetu-Android-1000174.apk",
   "changelog": {
     "windows": {
-      "version": "1.0.173",
+      "version": "1.0.174",
       "releaseDate": "2026-12-21",
       "categories": {
         "Improvements": [
-          "Allow Worker Sync Bridge URL in offlineSession and prefill Option B fields.",
-          "Allow one-click-oauth mode in /get-offline-session for local desktop/mobile sync."
+          "Include BankFormats in release triggers for final release.",
+          "Support Worker Sync Bridge upload and preview in BankFormats."
         ]
       }
     },
     "android": {
-      "version": "1.0.173",
+      "version": "1.0.174",
       "releaseDate": "2026-12-21",
       "categories": {
         "Improvements": [
-          "Allow Worker Sync Bridge URL in offlineSession and prefill Option B fields.",
-          "Allow one-click-oauth mode in /get-offline-session for local desktop/mobile sync."
+          "Include BankFormats in release triggers for final release.",
+          "Support Worker Sync Bridge upload and preview in BankFormats."
         ]
       }
     }
   },
-  "macVersion": "1.0.173",
-  "macDownloadUrl": "https://github.com/banksetu/app/releases/download/v1.0.173/BankSetu-1.0.173-arm64.dmg"
+  "macVersion": "1.0.174",
+  "macDownloadUrl": "https://github.com/banksetu/app/releases/download/v1.0.174/BankSetu-1.0.174-arm64.dmg"
 }
