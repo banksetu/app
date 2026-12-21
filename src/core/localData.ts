@@ -10,7 +10,7 @@ import { mergeRemotePhoto, mergeUploadedPhoto, applyPhotoIndex, photoBytesHash }
 import type { Customer, CachedRecord, QueueOperation } from "./schema";
 export const networkFetch = globalThis.fetch.bind(globalThis);
 const IDLE_RECONCILE_MS=60*60*1000;
-export const localModeEnabled = () => ["option-b","demo"].includes(sessionStorage.getItem("bankSetuConnectionMode")||"") || (["master_owner","admin"].includes(sessionStorage.getItem("bankSetuAccountRole")||"") && sessionStorage.getItem("bankSetuMasterLocalEnabled")==="true");
+export const localModeEnabled = () => ["option-b","one-click-oauth","demo"].includes(sessionStorage.getItem("bankSetuConnectionMode")||"") || (["master_owner","admin"].includes(sessionStorage.getItem("bankSetuAccountRole")||"") && sessionStorage.getItem("bankSetuMasterLocalEnabled")==="true");
 export const identity = () => {
   const uid = auth.currentUser?.uid;
   const tenant = sessionStorage.getItem("bankSetuMasterLocalEnabled")==="true" ? `master:${uid}` : sessionStorage.getItem("bankSetuConnectionMode")==="demo" ? `demo:${sessionStorage.getItem("bankSetuTenantId")||""}` : sessionStorage.getItem("bankSetuTenantId");

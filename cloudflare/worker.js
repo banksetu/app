@@ -7,6 +7,7 @@ import { normalizedBankKey, sanitizeLayoutTemplate } from "./layoutTemplates.js"
 import { layoutSelectionKey, normalizedActivationRecord, previousApprovedVersion } from "./layoutActivation.js";
 import {layoutCloudPaths,safeCloudManifest,changedLayoutSlots,nextCloudManifest,compactLayoutTemplate,inflateLayoutTemplate,validCloudSlot} from "./layoutCloudSync.js";
 import {privateLayoutDraftPath,privateDraftRevision,validatePrivateLayoutDraft} from "./layoutPrivateDraft.js";
+import { exchangeOAuthCode, handleClientSyncBridge } from "./googleSyncBridge.js";
 export function workspaceBankSettingsPath(actor) {
   const role = String(actor.profile?.role || "").toLowerCase();
   if (role === "client_admin" && actor.profile.tenantId) return "/tenantSettings/" + encodeURIComponent(actor.profile.tenantId);
@@ -699,13 +700,16 @@ async function getGoogleSetupConfig(env, actor) {
       } catch { /* Leave writes locked until the client-owned bridge is ready. */ }
     }
   }
+  if (settings.connectionMode === "one-click-oauth" && settings.bridgeUrl && settings.googleRefreshToken && settings.spreadsheetId && settings.photoFolderId) {
+    dataApiReady = true;
+  }
   return json({
     masterLocalReady,masterConnectionId,
     connectionMode: String(settings.connectionMode || "oauth"),
     serviceAccountEmail: "bank-setu-drive-sync@banksetu-69e2f.iam.gserviceaccount.com",
     connectionId: String(settings.connectionId || settings.spreadsheetId || ""),
     oauthClientId,
-    apiUrl: settings.connectionMode === "option-b" ? String(settings.bridgeUrl || "") : apiUrl,
+    apiUrl: (settings.connectionMode === "option-b" || settings.connectionMode === "one-click-oauth") && settings.bridgeUrl ? String(settings.bridgeUrl) : apiUrl,
     executorEmail,
     dataApiReady,
     tenantId: String(actor.profile.tenantId || ""),
@@ -2357,6 +2361,37 @@ async function handleOneClickGoogle(request, env, actor, route) {
   if (!settingsPath) {
     return json({ error: "Only Master Admin or Client Admin can manage Google connections." }, 403);
   }
+  if (route === "/one-click-google-exchange") {
+    const body = await request.json().catch(() => ({}));
+    const code = String(body.code || "").trim();
+    const redirectUri = String(body.redirectUri || "postmessage").trim();
+    if (!code) return json({ error: "Authorization code is required." }, 400);
+    const exchanged = await exchangeOAuthCode(env, code, redirectUri);
+    const profileRes = await fetch("https://www.googleapis.com/oauth2/v2/userinfo", {
+      headers: { Authorization: `Bearer ${exchanged.accessToken}` },
+    });
+    const profile = await profileRes.json().catch(() => ({}));
+    const googleEmail = String(profile.email || "").trim();
+    const patchFields = {
+      googleAccessToken: exchanged.accessToken,
+      googleAccessTokenExpiresAt: Date.now() + exchanged.expiresIn * 1000,
+      ...(exchanged.refreshToken ? { googleRefreshToken: exchanged.refreshToken } : {}),
+      ...(googleEmail ? { googleEmail } : {}),
+      updatedAt: new Date().toISOString(),
+      updatedBy: actor.uid,
+    };
+    const mask = Object.keys(patchFields).map((f) => `updateMask.fieldPaths=${encodeURIComponent(f)}`).join("&");
+    await firestoreRequest(env, `${settingsPath}?${mask}`, {
+      method: "PATCH",
+      body: JSON.stringify({ fields: encodeFields(patchFields) }),
+    });
+    return json({
+      success: true,
+      accessToken: exchanged.accessToken,
+      googleEmail,
+      hasRefreshToken: Boolean(exchanged.refreshToken),
+    });
+  }
   if (route === "/one-click-google-disconnect") {
     await firestoreRequest(env, settingsPath + "?updateMask.fieldPaths=spreadsheetId&updateMask.fieldPaths=photoFolderId&updateMask.fieldPaths=googleEmail&updateMask.fieldPaths=oneClickConnected&updateMask.fieldPaths=updatedAt&updateMask.fieldPaths=updatedBy", {
       method: "PATCH",
@@ -2429,11 +2464,20 @@ async function handleOneClickGoogle(request, env, actor, route) {
   }
 
   const hasExistingBridge = Boolean(String(existing.apiUrl || existing.bridgeUrl || "").trim());
+  const hasRefreshToken = Boolean(String(existing.googleRefreshToken || "").trim());
+  const workerBridgeUrl = `${new URL(request.url).origin}/client-sync-bridge`;
+  const bridgeUrl = hasExistingBridge
+    ? String(existing.bridgeUrl || existing.apiUrl || "").trim()
+    : hasRefreshToken
+      ? workerBridgeUrl
+      : "";
   const connectionMode = hasExistingBridge
-    ? String(existing.connectionMode || "").trim() || "option-b"
+    ? "option-b"
     : "one-click-oauth";
+  const connectionId = String(existing.connectionId || spreadsheetId || "");
+  const workspaceOwnerUid = String(existing.workspaceOwnerUid || actor.uid);
 
-  await firestoreRequest(env, settingsPath + "?updateMask.fieldPaths=spreadsheetId&updateMask.fieldPaths=photoFolderId&updateMask.fieldPaths=googleEmail&updateMask.fieldPaths=connectionMode&updateMask.fieldPaths=oneClickConnected&updateMask.fieldPaths=connectedAt&updateMask.fieldPaths=updatedAt&updateMask.fieldPaths=updatedBy", {
+  await firestoreRequest(env, settingsPath + "?updateMask.fieldPaths=spreadsheetId&updateMask.fieldPaths=photoFolderId&updateMask.fieldPaths=googleEmail&updateMask.fieldPaths=connectionMode&updateMask.fieldPaths=oneClickConnected&updateMask.fieldPaths=connectedAt&updateMask.fieldPaths=updatedAt&updateMask.fieldPaths=updatedBy&updateMask.fieldPaths=bridgeUrl&updateMask.fieldPaths=apiUrl&updateMask.fieldPaths=connectionId&updateMask.fieldPaths=workspaceOwnerUid", {
     method: "PATCH",
     body: JSON.stringify({
       fields: encodeFields({
@@ -2445,10 +2489,14 @@ async function handleOneClickGoogle(request, env, actor, route) {
         connectedAt: new Date().toISOString(),
         updatedAt: new Date().toISOString(),
         updatedBy: actor.uid,
+        bridgeUrl,
+        apiUrl: bridgeUrl,
+        connectionId,
+        workspaceOwnerUid,
       }),
     }),
   });
-  return json({ success: true, connected: true, spreadsheetId, photoFolderId, googleEmail, connectionMode });
+  return json({ success: true, connected: true, spreadsheetId, photoFolderId, googleEmail, connectionMode, apiUrl: bridgeUrl });
 }
 
 export default {
@@ -2477,8 +2525,12 @@ export default {
     };
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
     if (!allowedOrigin) return json({ error: "Origin is not allowed." }, 403, cors);
-    if (request.method !== "POST") return json({ error: "Method not allowed." }, 405, cors);
     const route = new URL(request.url).pathname;
+    if (route === "/client-sync-bridge" && (request.method === "GET" || request.method === "POST")) {
+      const bridgeResult = await handleClientSyncBridge(request, env, { json, verifyActor, firestoreRequest, decodeFields, encodeFields });
+      return new Response(bridgeResult.body, { status: bridgeResult.status, headers: { ...Object.fromEntries(bridgeResult.headers), ...cors } });
+    }
+    if (request.method !== "POST") return json({ error: "Method not allowed." }, 405, cors);
     try {
       const supportedRoutes = [
         "/account-action", "/delete-user", "/create-client-user", "/create-client", "/create-client-invite",
@@ -2487,7 +2539,7 @@ export default {
         "/save-bank-format-mapping", "/save-workspace-bank-settings", "/layout-private-read", "/layout-private-save", "/layout-sync-index", "/layout-sync-download", "/layout-sync-publish", "/submit-layout-template", "/review-layout-template", "/list-layout-templates", "/get-workspace-layout-selection", "/set-workspace-layout-selection", "/presence-heartbeat", "/master-system-status",
         "/license-public", "/license-inquiry", "/license-me", "/license-my-requests", "/license-admin-settings", "/license-save-settings", "/license-admin-list", "/license-admin-inquiry-status", "/license-admin-history", "/license-admin-assign", "/license-admin-change", "/license-admin-demo", "/license-admin-demo-convert", "/license-request-change", "/license-admin-decision", "/license-admin-email-retry", "/license-admin-delete-request", "/license-admin-state",
         "/push-register", "/push-unregister", "/push-sync-event", "/push-test", "/afsm-confirmation", "/support-message-send", "/support-media-send", "/support-media-read", "/support-media-reply", "/support-conversation-delete",
-        "/one-click-google-connect", "/one-click-google-disconnect",
+        "/one-click-google-connect", "/one-click-google-exchange", "/one-click-google-disconnect",
       ];
       if (!supportedRoutes.includes(route)) {
         return json({ error: "Not found." }, 404, cors);
@@ -2509,7 +2561,7 @@ export default {
       }
       if (actor?.error) return new Response(actor.error.body, { status: actor.error.status, headers: { ...Object.fromEntries(actor.error.headers), ...cors } });
       const migratedRoutes = ["/afsm-confirmation", "/create-client", "/create-client-invite", "/get-google-setup", "/save-google-setup", "/save-client-registration", "/bootstrap-master-owner", "/get-offline-session", "/connect-option-b", "/configure-tenant-data", "/save-bank-format-template", "/save-bank-format-mapping", "/save-workspace-bank-settings", "/layout-private-read", "/layout-private-save", "/layout-sync-index", "/layout-sync-download", "/layout-sync-publish", "/submit-layout-template", "/review-layout-template", "/list-layout-templates", "/get-workspace-layout-selection", "/set-workspace-layout-selection", "/presence-heartbeat", "/master-system-status"];
-      const result = route === "/one-click-google-connect" || route === "/one-click-google-disconnect"
+      const result = route === "/one-click-google-connect" || route === "/one-click-google-exchange" || route === "/one-click-google-disconnect"
         ? await handleOneClickGoogle(request, env, actor, route)
         : route.startsWith("/license-")
         ? await handleLicensing(request, env, actor, route, context)

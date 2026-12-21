@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { App as CapacitorApp } from "@capacitor/app";
 import { doc, getDoc, serverTimestamp, setDoc } from "firebase/firestore";
 import { auth, db } from "./firebase";
-import { loadGoogleIdentity, requestGoogleToken } from "./googleIdentity";
+import { loadGoogleIdentity, requestGoogleAuthCode, requestGoogleToken } from "./googleIdentity";
 import { callBankSetuWorker } from "./workerApi";
 import { tenantSettingsPath, tenantSettingsWriteMetadata } from "./tenantApi";
 import { isAndroid, openAndroidExternalUrl } from "./platform/android/runtime";
@@ -278,7 +278,17 @@ export default function OneClickGoogleConnect({
           setGoogleReady(true);
         }
         const clientId = oauthClientId?.trim() || DEFAULT_OAUTH_CLIENT_ID;
-        accessToken = await requestGoogleToken(clientId, "select_account consent", ONE_CLICK_SCOPES);
+        try {
+          const authCode = await requestGoogleAuthCode(clientId, ONE_CLICK_SCOPES);
+          const exchanged = await callBankSetuWorker<{ accessToken?: string }>("/one-click-google-exchange", {
+            code: authCode,
+            redirectUri: "postmessage",
+          });
+          if (!exchanged.accessToken) throw new Error("Google OAuth token exchange failed.");
+          accessToken = exchanged.accessToken;
+        } catch {
+          accessToken = await requestGoogleToken(clientId, "select_account consent", ONE_CLICK_SCOPES);
+        }
       }
       const profile = await googleApi<{ email?: string }>(
         "https://www.googleapis.com/oauth2/v2/userinfo",

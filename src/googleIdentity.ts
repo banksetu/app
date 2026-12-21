@@ -1,5 +1,7 @@
 type GoogleTokenResult = { access_token?: string; error?: string; error_description?: string };
+type GoogleCodeResult = { code?: string; error?: string; error_description?: string };
 type GoogleTokenClient = { requestAccessToken: (options?: { prompt?: string }) => void };
+type GoogleCodeClient = { requestCode: () => void };
 
 declare global {
   interface Window {
@@ -12,6 +14,15 @@ declare global {
             callback: (result: GoogleTokenResult) => void;
             error_callback?: (error: { type?: string; message?: string }) => void;
           }) => GoogleTokenClient;
+          initCodeClient?: (options: {
+            client_id: string;
+            scope: string;
+            ux_mode?: "popup" | "redirect";
+            access_type?: "offline" | "online";
+            prompt?: string;
+            callback: (result: GoogleCodeResult) => void;
+            error_callback?: (error: { type?: string; message?: string }) => void;
+          }) => GoogleCodeClient;
         };
       };
     };
@@ -66,5 +77,33 @@ export function requestGoogleToken(
       error_callback: (error) => reject(new Error(error.message || "Google authorization was closed.")),
     });
     tokenClient.requestAccessToken({ prompt });
+  });
+}
+
+export function requestGoogleAuthCode(
+  clientId: string,
+  scope = "openid email https://www.googleapis.com/auth/drive.file"
+): Promise<string> {
+  const oauth2 = window.google?.accounts?.oauth2;
+  if (!oauth2?.initCodeClient) {
+    return Promise.reject(new Error("Google authorization code flow is unavailable."));
+  }
+  return new Promise((resolve, reject) => {
+    const codeClient = oauth2.initCodeClient!({
+      client_id: clientId,
+      scope,
+      ux_mode: "popup",
+      access_type: "offline",
+      prompt: "consent",
+      callback: (result) => {
+        if (result.error || !result.code) {
+          reject(new Error(result.error_description || result.error || "Google authorization was not completed."));
+          return;
+        }
+        resolve(result.code);
+      },
+      error_callback: (error) => reject(new Error(error.message || "Google authorization was closed.")),
+    });
+    codeClient.requestCode();
   });
 }
