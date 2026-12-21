@@ -1,3 +1,4 @@
+// Main Dashboard workspace & navigation shell.
 import {showMessage} from './uiDialogs';
 import { canOpenLicensePage, type LicensePermission } from "./core/licensePolicy";
 import { useSyncStatus } from "./core/useSyncStatus";
