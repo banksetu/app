@@ -21,7 +21,10 @@ export async function verifyOfflineSession(session: SignedSession, uid: string, 
   const claims=JSON.parse(session.payload) as OfflineClaims;
   const expired=claims.expiresAt<=now;
   const signedClientIdentity=allowExpiredClientIdentity&&claims.licenseRequired===true&&["client_admin","client_user"].includes(claims.role);
-  if(claims.uid!==uid || !claims.tenantId || !claims.connectionId || !["client_admin","client_user","master_owner","admin"].includes(claims.role) || claims.status!=="approved" || claims.subscriptionStatus!=="active" || !Number.isFinite(claims.expiresAt) || !Number.isFinite(claims.issuedAt) || claims.issuedAt>now+300000 || expired&&!signedClientIdentity || claims.expiresAt-claims.issuedAt>(claims.licenseRequired===true?5*86400000:8*3600000) || !/^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(claims.apiUrl)) throw new Error("Offline access expired or belongs to another account. Connect to the internet; local records are retained.");
+  const validBridgeApiUrl =
+    /^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(claims.apiUrl) ||
+    /^https:\/\/banksetu-client-api\.[a-z0-9-]+\.workers\.dev\/client-sync-bridge(?:\/[A-Za-z0-9_-]+)?$/.test(claims.apiUrl);
+  if(claims.uid!==uid || !claims.tenantId || !claims.connectionId || !["client_admin","client_user","master_owner","admin"].includes(claims.role) || claims.status!=="approved" || claims.subscriptionStatus!=="active" || !Number.isFinite(claims.expiresAt) || !Number.isFinite(claims.issuedAt) || claims.issuedAt>now+300000 || expired&&!signedClientIdentity || claims.expiresAt-claims.issuedAt>(claims.licenseRequired===true?5*86400000:8*3600000) || !validBridgeApiUrl) throw new Error("Offline access expired or belongs to another account. Connect to the internet; local records are retained.");
   if(["master_owner","admin"].includes(claims.role)&&claims.tenantId!==`master:${uid}`)throw new Error("Master offline scope is invalid.");
   if(["client_admin","client_user"].includes(claims.role)&&claims.tenantId.startsWith("master:"))throw new Error("Client offline scope is invalid.");
   if(claims.demoOnly===true&&(claims.licenseRequired!==true||claims.connectionId!=="demo-sample"||claims.apiUrl!=="https://script.google.com/macros/s/banksetu-demo-local/exec"))throw new Error("Demo offline scope is invalid.");

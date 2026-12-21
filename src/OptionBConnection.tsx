@@ -2,15 +2,23 @@ import "./OptionBConnection.css";
 import { enrollOfflineSession } from "./core/offlineSession";
 import { sendEmailVerification } from "firebase/auth";
 import { auth, FIREBASE_WEB_API_KEY } from "./firebase";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { callBankSetuWorker } from "./workerApi";
 import { setTenantApiUrl, setTenantWorkspaceReady } from "./tenantApi";
 import { fetchCurrentClientBridge } from "./core/clientBridge";
 const SERVICE_EMAIL = "bank-setu-drive-sync@banksetu-69e2f.iam.gserviceaccount.com";
-export default function OptionBConnection({tenantId, disabled, onConnected}: {tenantId: string; disabled: boolean; onConnected?:()=>Promise<void>}) {
+export default function OptionBConnection({tenantId, disabled, initialSpreadsheetId, initialPhotoFolderId, initialBridgeUrl, onConnected}: {tenantId: string; disabled: boolean; initialSpreadsheetId?: string; initialPhotoFolderId?: string; initialBridgeUrl?: string; onConnected?:()=>Promise<void>}) {
   const [downloading,setDownloading]=useState(false);
   const [setupDownloaded,setSetupDownloaded]=useState(false);
-  const [sheetLink,setSheetLink]=useState("");const [folderLink,setFolderLink]=useState("");const [bridgeUrl,setBridgeUrl]=useState("");const [busy,setBusy]=useState(false);const [message,setMessage]=useState("");
+  const [sheetLink,setSheetLink]=useState(initialSpreadsheetId?`https://docs.google.com/spreadsheets/d/${initialSpreadsheetId}/edit`:"");
+  const [folderLink,setFolderLink]=useState(initialPhotoFolderId?`https://drive.google.com/drive/folders/${initialPhotoFolderId}`:"");
+  const [bridgeUrl,setBridgeUrl]=useState(initialBridgeUrl||"");
+  const [busy,setBusy]=useState(false);const [message,setMessage]=useState("");
+  useEffect(()=>{
+    if(initialSpreadsheetId && !sheetLink) setSheetLink(`https://docs.google.com/spreadsheets/d/${initialSpreadsheetId}/edit`);
+    if(initialPhotoFolderId && !folderLink) setFolderLink(`https://drive.google.com/drive/folders/${initialPhotoFolderId}`);
+    if(initialBridgeUrl && !bridgeUrl) setBridgeUrl(initialBridgeUrl);
+  },[initialSpreadsheetId, initialPhotoFolderId, initialBridgeUrl]);
   const downloadSetup=async()=>{
     setMessage("");setDownloading(true);
     try {

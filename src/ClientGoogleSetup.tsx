@@ -242,7 +242,14 @@ export default function ClientGoogleSetup({ enabled, placement = "onboarding", c
           }}
         />
         {!(config?.spreadsheetId && config?.photoFolderId && config?.connectionMode === "one-click-oauth") && (
-          <OptionBConnection tenantId={config?.tenantId || ""} disabled={!registrationSaved || workspaceStatus !== "active"} onConnected={placement==='onboarding'?finishSetup:undefined}/>
+          <OptionBConnection
+            tenantId={config?.tenantId || ""}
+            disabled={!registrationSaved || workspaceStatus !== "active"}
+            initialSpreadsheetId={config?.spreadsheetId}
+            initialPhotoFolderId={config?.photoFolderId}
+            initialBridgeUrl={config?.apiUrl}
+            onConnected={placement==='onboarding'?finishSetup:undefined}
+          />
         )}
       </>}
       {placement==='onboarding'&&wizardStep===3&&<div role="status"><h3>Registration Complete</h3><p>Your own Sheet, Drive folder and Apps Script bridge are verified for this tenant.</p><button type="button" style={buttonStyle} onClick={()=>window.location.reload()}>Open My Workspace</button></div>}
