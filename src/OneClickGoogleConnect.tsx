@@ -226,10 +226,20 @@ export default function OneClickGoogleConnect({
 
       if (desktopBridge?.connectGoogleOAuth) {
         setStatusMessage("सिस्टम ब्राउज़र में Google साइन-इन खुल रहा है…");
-        accessToken = await desktopBridge.connectGoogleOAuth(ONE_CLICK_SCOPES);
+        const bridgeResult = await desktopBridge.connectGoogleOAuth(ONE_CLICK_SCOPES);
+        if (bridgeResult.startsWith("code:")) {
+          const exchanged = await callBankSetuWorker<{ accessToken?: string }>("/one-click-google-exchange", {
+            code: bridgeResult.slice(5),
+            redirectUri: "postmessage",
+          });
+          if (!exchanged.accessToken) throw new Error("Google OAuth token exchange failed.");
+          accessToken = exchanged.accessToken;
+        } else {
+          accessToken = bridgeResult;
+        }
       } else if (isAndroid()) {
         setStatusMessage("ब्राउज़र में Google साइन-इन खुल रहा है…");
-        accessToken = await new Promise<string>((resolve, reject) => {
+        const androidResult = await new Promise<string>((resolve, reject) => {
           const androidState = crypto.randomUUID();
           let settled = false;
           let listenerHandle: { remove: () => Promise<void> } | undefined;
@@ -245,13 +255,14 @@ export default function OneClickGoogleConnect({
               const parsed = new URL(url);
               if (parsed.protocol !== "banksetu:" || parsed.host !== "oauth-callback") return;
               const returnedState = parsed.searchParams.get("state") || "";
+              const code = parsed.searchParams.get("code") || "";
               const token = parsed.searchParams.get("access_token") || "";
-              if (returnedState !== androidState || !token) return;
+              if (returnedState !== androidState || (!code && !token)) return;
               if (!settled) {
                 settled = true;
                 clearTimeout(timer);
                 void listenerHandle?.remove();
-                resolve(token);
+                resolve(code ? `code:${code}` : token);
               }
             } catch {
               /* Ignore unrelated deep links */
@@ -272,6 +283,16 @@ export default function OneClickGoogleConnect({
             }
           });
         });
+        if (androidResult.startsWith("code:")) {
+          const exchanged = await callBankSetuWorker<{ accessToken?: string }>("/one-click-google-exchange", {
+            code: androidResult.slice(5),
+            redirectUri: "postmessage",
+          });
+          if (!exchanged.accessToken) throw new Error("Google OAuth token exchange failed.");
+          accessToken = exchanged.accessToken;
+        } else {
+          accessToken = androidResult;
+        }
       } else {
         if (!window.google?.accounts?.oauth2) {
           await loadGoogleIdentity();

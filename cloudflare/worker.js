@@ -2393,7 +2393,7 @@ async function handleOneClickGoogle(request, env, actor, route) {
     });
   }
   if (route === "/one-click-google-disconnect") {
-    await firestoreRequest(env, settingsPath + "?updateMask.fieldPaths=spreadsheetId&updateMask.fieldPaths=photoFolderId&updateMask.fieldPaths=googleEmail&updateMask.fieldPaths=oneClickConnected&updateMask.fieldPaths=updatedAt&updateMask.fieldPaths=updatedBy", {
+    await firestoreRequest(env, settingsPath + "?updateMask.fieldPaths=spreadsheetId&updateMask.fieldPaths=photoFolderId&updateMask.fieldPaths=googleEmail&updateMask.fieldPaths=oneClickConnected&updateMask.fieldPaths=bridgeUrl&updateMask.fieldPaths=apiUrl&updateMask.fieldPaths=connectionMode&updateMask.fieldPaths=googleRefreshToken&updateMask.fieldPaths=googleAccessToken&updateMask.fieldPaths=googleAccessTokenExpiresAt&updateMask.fieldPaths=updatedAt&updateMask.fieldPaths=updatedBy", {
       method: "PATCH",
       body: JSON.stringify({
         fields: encodeFields({
@@ -2401,6 +2401,12 @@ async function handleOneClickGoogle(request, env, actor, route) {
           photoFolderId: "",
           googleEmail: "",
           oneClickConnected: false,
+          bridgeUrl: "",
+          apiUrl: "",
+          connectionMode: "",
+          googleRefreshToken: "",
+          googleAccessToken: "",
+          googleAccessTokenExpiresAt: 0,
           updatedAt: new Date().toISOString(),
           updatedBy: actor.uid,
         }),

@@ -54,7 +54,9 @@ if(primaryInstance)app.whenReady().then(async()=>{
         req.on('end', () => {
           try {
             const payload = JSON.parse(raw || '{}');
-            if (payload.state !== state || typeof payload.access_token !== 'string' || !payload.access_token) {
+            const hasCode = typeof payload.code === 'string' && payload.code;
+            const hasToken = typeof payload.access_token === 'string' && payload.access_token;
+            if (payload.state !== state || (!hasCode && !hasToken)) {
               res.writeHead(400, { ...corsHeaders, 'Content-Type': 'application/json' });
               res.end(JSON.stringify({ ok: false }));
               return;
@@ -70,7 +72,7 @@ if(primaryInstance)app.whenReady().then(async()=>{
                 window.show();
                 window.focus();
               }
-              resolve(payload.access_token);
+              resolve(hasCode ? `code:${payload.code}` : payload.access_token);
             }
           } catch {
             res.writeHead(400, corsHeaders);
