@@ -1194,7 +1194,7 @@ function Dashboard({ onLogout, userRole, accountRole, licenseReadOnly = true, li
           {!licenseReadOnly && <NavButton icon="send" label="Forms Send to Branch" active={activePage === "forms-send-to-branch"} onClick={() => openPage("forms-send-to-branch")} />}
           {(licenseReadOnly || userRole === "admin") && <NavButton icon="settings" label="Settings" active={activePage === "settings"} onClick={() => openPage("settings")} />}
           {!licenseReadOnly && <NavButton icon="chart" label="Reports" active={activePage === "reports"} onClick={() => openPage("reports")} />}
-          {(licenseReadOnly || accountRole === "master_owner" || accountRole === "master_admin" || sessionStorage.getItem("bankSetuConnectionMode") === "option-b") && <NavButton icon="cloud-sync" label="Sync & Backup" active={activePage === "sync-backup"} spinning={syncStatus.syncing} onClick={() => openPage("sync-backup")} />}
+          {(licenseReadOnly || accountRole === "master_owner" || accountRole === "master_admin" || ["option-b", "one-click-oauth", "oauth"].includes(sessionStorage.getItem("bankSetuConnectionMode") || "")) && <NavButton icon="cloud-sync" label="Sync & Backup" active={activePage === "sync-backup"} spinning={syncStatus.syncing} onClick={() => openPage("sync-backup")} />}
         </nav>
         <div className="banksetu-appearance" role="group" aria-label="Appearance: Light, Dark, Glass">
           <div className="banksetu-appearance-track" data-mode={appearance}

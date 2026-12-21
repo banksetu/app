@@ -219,7 +219,7 @@ function App() {
     sessionStorage.setItem("bankSetuConnectionId",String(master?setup.masterConnectionId:setup.connectionId||setup.spreadsheetId));
     sessionStorage.setItem("bankSetuBridgeUrl",setup.apiUrl!);setTenantApiUrl(setup.apiUrl!);
     setTenantWorkspaceReady(true);
-    if(master||setup.connectionMode==="option-b")await enrollOfflineSession();
+    if(master||setup.connectionMode==="option-b"||setup.connectionMode==="one-click-oauth")await enrollOfflineSession();
   }, []);
 
   const rejectSession = useCallback(async (message: string) => {
