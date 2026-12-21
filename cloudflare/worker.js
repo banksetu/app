@@ -2474,14 +2474,16 @@ async function handleOneClickGoogle(request, env, actor, route) {
   const workerBridgeUrl = actorTenantId
     ? `${new URL(request.url).origin}/client-sync-bridge/${encodeURIComponent(actorTenantId)}`
     : `${new URL(request.url).origin}/client-sync-bridge`;
-  const bridgeUrl = hasExistingBridge
-    ? String(existing.bridgeUrl || existing.apiUrl || "").trim()
-    : hasRefreshToken
-      ? workerBridgeUrl
+  const bridgeUrl = hasRefreshToken
+    ? workerBridgeUrl
+    : hasExistingBridge
+      ? String(existing.bridgeUrl || existing.apiUrl || "").trim()
       : "";
-  const connectionMode = hasExistingBridge
-    ? "option-b"
-    : "one-click-oauth";
+  const connectionMode = hasRefreshToken
+    ? "one-click-oauth"
+    : hasExistingBridge
+      ? "option-b"
+      : "one-click-oauth";
   const connectionId = String(existing.connectionId || spreadsheetId || "");
   const workspaceOwnerUid = String(existing.workspaceOwnerUid || actor.uid);
 

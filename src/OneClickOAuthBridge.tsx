@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { loadGoogleIdentity, requestGoogleAuthCode, requestGoogleToken } from "./googleIdentity";
+import { loadGoogleIdentity, requestGoogleAuthCode } from "./googleIdentity";
 
 const DEFAULT_OAUTH_CLIENT_ID =
   "806744371163-c9ic7m0mjvsgfnn46bi6en1mgo68uh1s.apps.googleusercontent.com";
@@ -42,17 +42,7 @@ export default function OneClickOAuthBridge() {
         await loadGoogleIdentity();
         setReady(true);
       }
-      let authCode = "";
-      let accessToken = "";
-      try {
-        authCode = await requestGoogleAuthCode(DEFAULT_OAUTH_CLIENT_ID, scope);
-      } catch {
-        accessToken = await requestGoogleToken(
-          DEFAULT_OAUTH_CLIENT_ID,
-          "select_account consent",
-          scope
-        );
-      }
+      const authCode = await requestGoogleAuthCode(DEFAULT_OAUTH_CLIENT_ID, scope);
 
       if (desktopPort && desktopState) {
         const portNum = Number(desktopPort);
@@ -62,26 +52,18 @@ export default function OneClickOAuthBridge() {
         const response = await fetch(`http://127.0.0.1:${portNum}/callback`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(
-            authCode
-              ? { state: desktopState, code: authCode }
-              : { state: desktopState, access_token: accessToken }
-          ),
+          body: JSON.stringify({ state: desktopState, code: authCode }),
         });
-        if (!response.ok) throw new Error("डेस्कटॉप ऐप को टोकन नहीं भेजा जा सका।");
+        if (!response.ok) throw new Error("डेस्कटॉप ऐप को ऑथराइजेशन कोड नहीं भेजा जा सका।");
         setDone(true);
         setTimeout(() => window.close(), 600);
         return;
       }
 
       if (androidState) {
-        const deepLink = authCode
-          ? `banksetu://oauth-callback?code=${encodeURIComponent(
-              authCode
-            )}&state=${encodeURIComponent(androidState)}`
-          : `banksetu://oauth-callback?access_token=${encodeURIComponent(
-              accessToken
-            )}&state=${encodeURIComponent(androidState)}`;
+        const deepLink = `banksetu://oauth-callback?code=${encodeURIComponent(
+          authCode
+        )}&state=${encodeURIComponent(androidState)}`;
         setAndroidReturnUrl(deepLink);
         setDone(true);
         window.location.href = deepLink;

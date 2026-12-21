@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { App as CapacitorApp } from "@capacitor/app";
 import { doc, getDoc, serverTimestamp, setDoc } from "firebase/firestore";
 import { auth, db } from "./firebase";
-import { loadGoogleIdentity, requestGoogleAuthCode, requestGoogleToken } from "./googleIdentity";
+import { loadGoogleIdentity, requestGoogleAuthCode } from "./googleIdentity";
 import { callBankSetuWorker } from "./workerApi";
 import { tenantSettingsPath, tenantSettingsWriteMetadata } from "./tenantApi";
 import { isAndroid, openAndroidExternalUrl } from "./platform/android/runtime";
@@ -227,16 +227,15 @@ export default function OneClickGoogleConnect({
       if (desktopBridge?.connectGoogleOAuth) {
         setStatusMessage("सिस्टम ब्राउज़र में Google साइन-इन खुल रहा है…");
         const bridgeResult = await desktopBridge.connectGoogleOAuth(ONE_CLICK_SCOPES);
-        if (bridgeResult.startsWith("code:")) {
-          const exchanged = await callBankSetuWorker<{ accessToken?: string }>("/one-click-google-exchange", {
-            code: bridgeResult.slice(5),
-            redirectUri: "postmessage",
-          });
-          if (!exchanged.accessToken) throw new Error("Google OAuth token exchange failed.");
-          accessToken = exchanged.accessToken;
-        } else {
-          accessToken = bridgeResult;
+        if (!bridgeResult.startsWith("code:")) {
+          throw new Error("Google से ऑफ़लाइन सिंक अनुमति (Authorization Code) प्राप्त नहीं हुई। कृपया पुनः प्रयास करें।");
         }
+        const exchanged = await callBankSetuWorker<{ accessToken?: string }>("/one-click-google-exchange", {
+          code: bridgeResult.slice(5),
+          redirectUri: "postmessage",
+        });
+        if (!exchanged.accessToken) throw new Error("Google OAuth token exchange failed.");
+        accessToken = exchanged.accessToken;
       } else if (isAndroid()) {
         setStatusMessage("ब्राउज़र में Google साइन-इन खुल रहा है…");
         const androidResult = await new Promise<string>((resolve, reject) => {
@@ -283,33 +282,28 @@ export default function OneClickGoogleConnect({
             }
           });
         });
-        if (androidResult.startsWith("code:")) {
-          const exchanged = await callBankSetuWorker<{ accessToken?: string }>("/one-click-google-exchange", {
-            code: androidResult.slice(5),
-            redirectUri: "postmessage",
-          });
-          if (!exchanged.accessToken) throw new Error("Google OAuth token exchange failed.");
-          accessToken = exchanged.accessToken;
-        } else {
-          accessToken = androidResult;
+        if (!androidResult.startsWith("code:")) {
+          throw new Error("Google से ऑफ़लाइन सिंक अनुमति (Authorization Code) प्राप्त नहीं हुई। कृपया पुनः प्रयास करें।");
         }
+        const exchanged = await callBankSetuWorker<{ accessToken?: string }>("/one-click-google-exchange", {
+          code: androidResult.slice(5),
+          redirectUri: "postmessage",
+        });
+        if (!exchanged.accessToken) throw new Error("Google OAuth token exchange failed.");
+        accessToken = exchanged.accessToken;
       } else {
         if (!window.google?.accounts?.oauth2) {
           await loadGoogleIdentity();
           setGoogleReady(true);
         }
         const clientId = oauthClientId?.trim() || DEFAULT_OAUTH_CLIENT_ID;
-        try {
-          const authCode = await requestGoogleAuthCode(clientId, ONE_CLICK_SCOPES);
-          const exchanged = await callBankSetuWorker<{ accessToken?: string }>("/one-click-google-exchange", {
-            code: authCode,
-            redirectUri: "postmessage",
-          });
-          if (!exchanged.accessToken) throw new Error("Google OAuth token exchange failed.");
-          accessToken = exchanged.accessToken;
-        } catch {
-          accessToken = await requestGoogleToken(clientId, "select_account consent", ONE_CLICK_SCOPES);
-        }
+        const authCode = await requestGoogleAuthCode(clientId, ONE_CLICK_SCOPES);
+        const exchanged = await callBankSetuWorker<{ accessToken?: string }>("/one-click-google-exchange", {
+          code: authCode,
+          redirectUri: "postmessage",
+        });
+        if (!exchanged.accessToken) throw new Error("Google OAuth token exchange failed.");
+        accessToken = exchanged.accessToken;
       }
       const profile = await googleApi<{ email?: string }>(
         "https://www.googleapis.com/oauth2/v2/userinfo",
