@@ -38,7 +38,8 @@ export async function enforceClientLicenses({projectId,token,fetchImpl=fetch}){
   const bridge=fields.bridgeUrl?.stringValue||fields.apiUrl?.stringValue;
   if(!bridge)throw Error('A connected tenant is missing its Apps Script bridge URL.');
   if(!/^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(bridge))throw Error('An invalid tenant bridge URL needs review.');
-  const statusResponse=await fetchImpl(`${bridge}?action=status`,{signal:AbortSignal.timeout(15000)});
+  const statusUrl=bridge.endsWith('/client-sync-bridge')?`${bridge}?action=status&tenantId=${encodeURIComponent(tenantId)}`:`${bridge}?action=status`;
+  const statusResponse=await fetchImpl(statusUrl,{signal:AbortSignal.timeout(15000)});
   if(!statusResponse.ok)throw Error('A deployed tenant bridge cannot be verified.');
   const status=await statusResponse.json();
   const failures=[];

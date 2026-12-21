@@ -302,16 +302,22 @@ export async function handleClientSyncBridge(request, env, helpers) {
   if (request.method === "GET") {
     const url = new URL(request.url);
     const action = cleanValue(url.searchParams.get("action")) || "status";
+    const pathTenant = url.pathname.startsWith("/client-sync-bridge/")
+      ? decodeURIComponent(url.pathname.slice("/client-sync-bridge/".length)).trim()
+      : "";
+    const statusTenantId = cleanValue(pathTenant || url.searchParams.get("tenantId"));
     if (action === "status") {
       return json({
         success: true,
         protected: true,
         message: "Bank Setu API is running",
         tenantIsolationVersion: "v3",
+        licenseEnforcementVersion: 2,
         syncProtectionVersion: 1,
         afsmVersion: 1,
         photoIndexVersion: 1,
         ssaCampaignVersion: 1,
+        ...(statusTenantId ? { tenantId: statusTenantId } : {}),
         bridgeMode: "worker-oauth",
       });
     }

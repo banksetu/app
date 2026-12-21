@@ -2471,7 +2471,9 @@ async function handleOneClickGoogle(request, env, actor, route) {
 
   const hasExistingBridge = Boolean(String(existing.apiUrl || existing.bridgeUrl || "").trim());
   const hasRefreshToken = Boolean(String(existing.googleRefreshToken || "").trim());
-  const workerBridgeUrl = `${new URL(request.url).origin}/client-sync-bridge`;
+  const workerBridgeUrl = actorTenantId
+    ? `${new URL(request.url).origin}/client-sync-bridge/${encodeURIComponent(actorTenantId)}`
+    : `${new URL(request.url).origin}/client-sync-bridge`;
   const bridgeUrl = hasExistingBridge
     ? String(existing.bridgeUrl || existing.apiUrl || "").trim()
     : hasRefreshToken
@@ -2530,7 +2532,8 @@ export default {
       "vary": "Origin",
     };
     const route = new URL(request.url).pathname;
-    if (route === "/client-sync-bridge" && request.method === "GET") {
+    const isSyncBridge = route === "/client-sync-bridge" || route.startsWith("/client-sync-bridge/");
+    if (isSyncBridge && request.method === "GET") {
       const bridgeResult = await handleClientSyncBridge(request, env, { json, verifyActor, firestoreRequest, decodeFields, encodeFields });
       return new Response(bridgeResult.body, {
         status: bridgeResult.status,
@@ -2543,7 +2546,7 @@ export default {
     }
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
     if (!allowedOrigin) return json({ error: "Origin is not allowed." }, 403, cors);
-    if (route === "/client-sync-bridge" && request.method === "POST") {
+    if (isSyncBridge && request.method === "POST") {
       const bridgeResult = await handleClientSyncBridge(request, env, { json, verifyActor, firestoreRequest, decodeFields, encodeFields });
       return new Response(bridgeResult.body, { status: bridgeResult.status, headers: { ...Object.fromEntries(bridgeResult.headers), ...cors } });
     }
