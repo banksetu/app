@@ -7,7 +7,7 @@ import { normalizedBankKey, sanitizeLayoutTemplate } from "./layoutTemplates.js"
 import { layoutSelectionKey, normalizedActivationRecord, previousApprovedVersion } from "./layoutActivation.js";
 import {layoutCloudPaths,safeCloudManifest,changedLayoutSlots,nextCloudManifest,compactLayoutTemplate,inflateLayoutTemplate,validCloudSlot} from "./layoutCloudSync.js";
 import {privateLayoutDraftPath,privateDraftRevision,validatePrivateLayoutDraft} from "./layoutPrivateDraft.js";
-import { exchangeOAuthCode, handleClientSyncBridge } from "./googleSyncBridge.js";
+import { exchangeOAuthCode, getTenantOAuthAccessToken, handleClientSyncBridge } from "./googleSyncBridge.js";
 export function workspaceBankSettingsPath(actor) {
   const role = String(actor.profile?.role || "").toLowerCase();
   if (role === "client_admin" && actor.profile.tenantId) return "/tenantSettings/" + encodeURIComponent(actor.profile.tenantId);
@@ -1920,8 +1920,14 @@ async function handleMasterOperation(request, env, actor, route) {
       const fileName = String(body.fileName || "").trim();
       const mimeType = String(body.mimeType || "").toLowerCase();
       const accessToken = String(body.accessToken || "");
-      if (!/^[A-Za-z0-9_-]{20,}$/.test(fileId) || !fileName || fileName.length > 200 || !["application/pdf", "image/jpeg", "image/png", "image/webp"].includes(mimeType) || (settings.connectionMode !== "option-b" && accessToken.length < 20)) return json({ error: "Upload a valid PDF or image sample." }, 400);
-      const headers = { authorization: `Bearer ${settings.connectionMode === "option-b" ? await driveServiceAccessToken(env) : accessToken}` };
+      const isServerBridge = settings.connectionMode === "option-b" || settings.connectionMode === "one-click-oauth";
+      if (!/^[A-Za-z0-9_-]{20,}$/.test(fileId) || !fileName || fileName.length > 200 || !["application/pdf", "image/jpeg", "image/png", "image/webp"].includes(mimeType) || (!isServerBridge && accessToken.length < 20)) return json({ error: "Upload a valid PDF or image sample." }, 400);
+      const bearerToken = settings.connectionMode === "option-b"
+        ? await driveServiceAccessToken(env)
+        : settings.connectionMode === "one-click-oauth"
+          ? await getTenantOAuthAccessToken(env, settings, `/tenantSettings/${encodeURIComponent(tenantId)}`, firestoreRequest, encodeFields)
+          : accessToken;
+      const headers = { authorization: `Bearer ${bearerToken}` };
       const fileResponse = await fetch(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(fileId)}?fields=id,name,mimeType,owners(emailAddress),parents,size,trashed`, { headers });
       const file = await fileResponse.json().catch(() => ({}));
       const connectedEmail = String(settings.googleEmail || "").toLowerCase();

@@ -149,7 +149,7 @@ export async function exchangeOAuthCode(env, code, redirectUri) {
   };
 }
 
-async function getTenantOAuthAccessToken(env, settings, settingsPath, firestoreRequest, encodeFields) {
+export async function getTenantOAuthAccessToken(env, settings, settingsPath, firestoreRequest, encodeFields) {
   const tenantKey = settingsPath;
   const cached = tokenCache.get(tenantKey);
   if (cached && Date.now() < cached.expiresAt - 60000) {
@@ -652,6 +652,38 @@ export async function handleClientSyncBridge(request, env, helpers) {
       );
     }
     return json({ success: true, entry: { ...entry, cancelled: allCancelled, revision, updatedAt: now }, sheetName: SSA_TAB });
+  }
+
+  if (action === "uploadBankFormatSample") {
+    const fileName = cleanValue(body.fileName) || "BankSetuSample.pdf";
+    const dataUrl = String(body.dataUrl || "").trim();
+    const match = /^data:([^;]+);base64,(.+)$/i.exec(dataUrl);
+    if (!match) {
+      return json({ success: false, message: "Invalid sample file payload." }, 400);
+    }
+    const mimeType = match[1].toLowerCase();
+    const uploaded = await uploadPhotoToDrive(
+      photoFolderId,
+      `Bank Setu sample - ${fileName}`,
+      dataUrl,
+      accessToken
+    );
+    return json({ success: true, fileId: uploaded.id, fileName, mimeType });
+  }
+
+  if (action === "getBankFormatPreview") {
+    const formatType = cleanValue(body.formatType);
+    const sample = settings.bankFormats?.[formatType];
+    const fileId = cleanValue(sample?.fileId);
+    if (!fileId) {
+      return json({ success: false, message: "No sample uploaded for this bank format yet." }, 404);
+    }
+    const dataUrl = await fetchDriveImageDataUrl(fileId, accessToken);
+    const match = /^data:([^;]+);base64,(.+)$/i.exec(dataUrl);
+    if (!match) {
+      return json({ success: false, message: "Unable to read sample preview from Google Drive." }, 502);
+    }
+    return json({ success: true, mimeType: match[1], data: match[2] });
   }
 
   if (action === "getRecentActivities") {

@@ -8,6 +8,8 @@ import { loadGoogleIdentity, requestGoogleToken } from "./googleIdentity";
 import BankFormatLayoutEditor from "./BankFormatLayoutEditor";
 import type { BankFieldPlacement } from "./bankFormatUtils";
 import { bankKey, isAssamBank, isCentralBank, isPnbBank, templateMatchesBank } from "./bankDocumentPolicy";
+
+const usesServerBridge = () => ["option-b", "one-click-oauth"].includes(sessionStorage.getItem("bankSetuConnectionMode") || "");
 import { sourceSectionsToPrint } from "./bankFormatUtils";
 import { detectBankPdfLayout } from "./bankPdf";
 
@@ -49,7 +51,7 @@ export default function BankFormats({ enabled, canManage, bankName }: { enabled:
       const [settings, googleConfig] = await Promise.all([
         getDocFromServer(doc(db, "tenantSettings", tenantId)),
         canManage ? callBankSetuWorker<{ oauthClientId?: string }>("/get-google-setup", {}) : Promise.resolve(null),
-        sessionStorage.getItem("bankSetuConnectionMode") === "option-b" ? Promise.resolve() : loadGoogleIdentity(),
+        usesServerBridge() ? Promise.resolve() : loadGoogleIdentity(),
       ]);
       if (!settings.exists()) throw new Error("Client workspace settings could not be found.");
       const data = settings.data();
@@ -141,7 +143,7 @@ export default function BankFormats({ enabled, canManage, bankName }: { enabled:
     let accessToken = "";
     let uploadedFileId = "";
     try {
-      if (!workspace.photoFolderId || !workspace.googleEmail || (sessionStorage.getItem("bankSetuConnectionMode") !== "option-b" && !oauthClientId)) {
+      if (!workspace.photoFolderId || !workspace.googleEmail || (!usesServerBridge() && !oauthClientId)) {
         throw new Error("Connect your Google Drive and complete Bank Setu's one-time Google setup first.");
       }
       if (file.size > 5 * 1024 * 1024) throw new Error("Choose a sample up to 5 MB.");
@@ -149,7 +151,7 @@ export default function BankFormats({ enabled, canManage, bankName }: { enabled:
         throw new Error("Upload a PDF, JPG, PNG, or WebP sample.");
       }
       let uploaded: {id?:string;name?:string;mimeType?:string;error?:{message?:string}};
-      if (sessionStorage.getItem("bankSetuConnectionMode") === "option-b") {
+      if (usesServerBridge()) {
         const dataUrl=await new Promise<string>((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result));reader.onerror=()=>reject(new Error("Sample could not be read."));reader.readAsDataURL(file);});
         const response=await localDataFetch(workspace.apiUrl,{method:"POST",headers:{"content-type":"text/plain;charset=utf-8"},body:JSON.stringify({action:"uploadBankFormatSample",dataUrl,fileName:file.name,operationId:crypto.randomUUID(),idToken:await getDataIdToken()})});
         const result=await response.json();if(!result.success)throw new Error(result.message||"Sample upload failed.");
