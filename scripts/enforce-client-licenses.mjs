@@ -37,7 +37,9 @@ export async function enforceClientLicenses({projectId,token,fetchImpl=fetch}){
   if(!connected)continue;
   const bridge=fields.bridgeUrl?.stringValue||fields.apiUrl?.stringValue;
   if(!bridge)throw Error('A connected tenant is missing its Apps Script bridge URL.');
-  if(!/^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(bridge))throw Error('An invalid tenant bridge URL needs review.');
+  const isAppsScriptBridge=/^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(bridge);
+  const isWorkerSyncBridge=/^https:\/\/banksetu-client-api\.[a-z0-9-]+\.workers\.dev\/client-sync-bridge(?:\/[A-Za-z0-9_-]+)?$/.test(bridge);
+  if(!isAppsScriptBridge&&!isWorkerSyncBridge)throw Error('An invalid tenant bridge URL needs review.');
   const statusUrl=bridge.endsWith('/client-sync-bridge')?`${bridge}?action=status&tenantId=${encodeURIComponent(tenantId)}`:`${bridge}?action=status`;
   const statusResponse=await fetchImpl(statusUrl,{signal:AbortSignal.timeout(15000)});
   if(!statusResponse.ok)throw Error('A deployed tenant bridge cannot be verified.');
