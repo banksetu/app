@@ -149,21 +149,34 @@ export async function exchangeOAuthCode(env, code, redirectUri) {
   };
 }
 
-export async function getTenantOAuthAccessToken(env, settings, settingsPath, firestoreRequest, encodeFields) {
+export function oauthSecretPathForSettings(settingsPath) {
+  const id = String(settingsPath || "").split("/").filter(Boolean).pop() || "";
+  return id ? `/tenantOAuthSecrets/${id}` : "";
+}
+
+export async function getTenantOAuthAccessToken(env, settings, settingsPath, firestoreRequest, encodeFields, decodeFields) {
   const tenantKey = settingsPath;
   const cached = tokenCache.get(tenantKey);
   if (cached && Date.now() < cached.expiresAt - 60000) {
     return cached.token;
   }
 
-  const storedExp = Number(settings.googleAccessTokenExpiresAt || 0);
-  if (settings.googleAccessToken && storedExp && Date.now() < storedExp - 60000) {
-    const token = String(settings.googleAccessToken);
+  const secretPath = oauthSecretPathForSettings(settingsPath);
+  let secretData = {};
+  if (secretPath && decodeFields) {
+    const secretDoc = await firestoreRequest(env, secretPath).catch((e) => (e.status === 404 ? null : Promise.reject(e)));
+    if (secretDoc) secretData = decodeFields(secretDoc.fields || {});
+  }
+
+  const storedToken = secretData.googleAccessToken || settings.googleAccessToken;
+  const storedExp = Number(secretData.googleAccessTokenExpiresAt || settings.googleAccessTokenExpiresAt || 0);
+  if (storedToken && storedExp && Date.now() < storedExp - 60000) {
+    const token = String(storedToken);
     tokenCache.set(tenantKey, { token, expiresAt: storedExp });
     return token;
   }
 
-  const refreshToken = String(settings.googleRefreshToken || "").trim();
+  const refreshToken = String(secretData.googleRefreshToken || settings.googleRefreshToken || "").trim();
   const clientId = String(env.BANKSETU_GOOGLE_OAUTH_CLIENT_ID || "").trim();
   const clientSecret = String(env.GOOGLE_OAUTH_CLIENT_SECRET || "").trim();
   if (!refreshToken || !clientId || !clientSecret) {
@@ -189,15 +202,17 @@ export async function getTenantOAuthAccessToken(env, settings, settingsPath, fir
   const expiresAt = Date.now() + Number(data.expires_in || 3600) * 1000;
   tokenCache.set(tenantKey, { token, expiresAt });
 
+  const targetPath = secretPath || settingsPath;
   await firestoreRequest(
     env,
-    `${settingsPath}?updateMask.fieldPaths=googleAccessToken&updateMask.fieldPaths=googleAccessTokenExpiresAt`,
+    `${targetPath}?updateMask.fieldPaths=googleAccessToken&updateMask.fieldPaths=googleAccessTokenExpiresAt${secretPath ? "&updateMask.fieldPaths=googleRefreshToken" : ""}`,
     {
       method: "PATCH",
       body: JSON.stringify({
         fields: encodeFields({
           googleAccessToken: token,
           googleAccessTokenExpiresAt: expiresAt,
+          ...(secretPath ? { googleRefreshToken: refreshToken } : {}),
         }),
       }),
     }
@@ -369,7 +384,7 @@ export async function handleClientSyncBridge(request, env, helpers) {
     return json({ success: false, message: "Google Sheet or Drive Folder is not connected for this workspace." }, 409);
   }
 
-  const accessToken = await getTenantOAuthAccessToken(env, settings, settingsPath, firestoreRequest, encodeFields);
+  const accessToken = await getTenantOAuthAccessToken(env, settings, settingsPath, firestoreRequest, encodeFields, decodeFields);
   const action = cleanValue(body.action);
 
   if (action === "testTenantConnection") {

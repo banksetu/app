@@ -224,6 +224,10 @@ service cloud.firestore {
       allow read, write: if false;
       match /chunks/{chunkId} { allow read, write: if false; }
     }
+    // Server-only OAuth refresh/access tokens; never readable by client SDKs.
+    match /tenantOAuthSecrets/{secretId} {
+      allow read, write: if false;
+    }
     function supportOwnerActive(clientUid,tenantId) {
       let owner=get(/databases/$(database)/documents/users/$(clientUid)).data;
       return owner.status == 'approved' && owner.subscriptionStatus == 'active'

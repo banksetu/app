@@ -7,7 +7,7 @@ import { normalizedBankKey, sanitizeLayoutTemplate } from "./layoutTemplates.js"
 import { layoutSelectionKey, normalizedActivationRecord, previousApprovedVersion } from "./layoutActivation.js";
 import {layoutCloudPaths,safeCloudManifest,changedLayoutSlots,nextCloudManifest,compactLayoutTemplate,inflateLayoutTemplate,validCloudSlot} from "./layoutCloudSync.js";
 import {privateLayoutDraftPath,privateDraftRevision,validatePrivateLayoutDraft} from "./layoutPrivateDraft.js";
-import { exchangeOAuthCode, getTenantOAuthAccessToken, handleClientSyncBridge } from "./googleSyncBridge.js";
+import { exchangeOAuthCode, getTenantOAuthAccessToken, handleClientSyncBridge, oauthSecretPathForSettings } from "./googleSyncBridge.js";
 export function workspaceBankSettingsPath(actor) {
   const role = String(actor.profile?.role || "").toLowerCase();
   if (role === "client_admin" && actor.profile.tenantId) return "/tenantSettings/" + encodeURIComponent(actor.profile.tenantId);
@@ -700,8 +700,14 @@ async function getGoogleSetupConfig(env, actor) {
       } catch { /* Leave writes locked until the client-owned bridge is ready. */ }
     }
   }
-  if (settings.connectionMode === "one-click-oauth" && settings.bridgeUrl && settings.googleRefreshToken && settings.spreadsheetId && settings.photoFolderId) {
-    dataApiReady = true;
+  if (settings.connectionMode === "one-click-oauth" && settings.bridgeUrl && settings.spreadsheetId && settings.photoFolderId) {
+    const secretPath = oauthSecretPathForSettings(settingsPath);
+    let hasOAuthToken = Boolean(settings.googleRefreshToken);
+    if (!hasOAuthToken && secretPath) {
+      const secretDoc = await firestoreRequest(env, secretPath).catch((e) => (e.status === 404 ? null : Promise.reject(e)));
+      if (secretDoc) hasOAuthToken = Boolean(decodeFields(secretDoc.fields || {}).googleRefreshToken);
+    }
+    if (hasOAuthToken) dataApiReady = true;
   }
   return json({
     masterLocalReady,masterConnectionId,
@@ -1925,7 +1931,7 @@ async function handleMasterOperation(request, env, actor, route) {
       const bearerToken = settings.connectionMode === "option-b"
         ? await driveServiceAccessToken(env)
         : settings.connectionMode === "one-click-oauth"
-          ? await getTenantOAuthAccessToken(env, settings, `/tenantSettings/${encodeURIComponent(tenantId)}`, firestoreRequest, encodeFields)
+          ? await getTenantOAuthAccessToken(env, settings, `/tenantSettings/${encodeURIComponent(tenantId)}`, firestoreRequest, encodeFields, decodeFields)
           : accessToken;
       const headers = { authorization: `Bearer ${bearerToken}` };
       const fileResponse = await fetch(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(fileId)}?fields=id,name,mimeType,owners(emailAddress),parents,size,trashed`, { headers });
@@ -2378,19 +2384,27 @@ async function handleOneClickGoogle(request, env, actor, route) {
     });
     const profile = await profileRes.json().catch(() => ({}));
     const googleEmail = String(profile.email || "").trim();
-    const patchFields = {
+    const secretPath = oauthSecretPathForSettings(settingsPath) || settingsPath;
+    const secretFields = {
       googleAccessToken: exchanged.accessToken,
       googleAccessTokenExpiresAt: Date.now() + exchanged.expiresIn * 1000,
       ...(exchanged.refreshToken ? { googleRefreshToken: exchanged.refreshToken } : {}),
-      ...(googleEmail ? { googleEmail } : {}),
       updatedAt: new Date().toISOString(),
       updatedBy: actor.uid,
     };
-    const mask = Object.keys(patchFields).map((f) => `updateMask.fieldPaths=${encodeURIComponent(f)}`).join("&");
-    await firestoreRequest(env, `${settingsPath}?${mask}`, {
+    const secretMask = Object.keys(secretFields).map((f) => `updateMask.fieldPaths=${encodeURIComponent(f)}`).join("&");
+    await firestoreRequest(env, `${secretPath}?${secretMask}`, {
       method: "PATCH",
-      body: JSON.stringify({ fields: encodeFields(patchFields) }),
+      body: JSON.stringify({ fields: encodeFields(secretFields) }),
     });
+    if (googleEmail) {
+      await firestoreRequest(env, `${settingsPath}?updateMask.fieldPaths=googleEmail&updateMask.fieldPaths=updatedAt&updateMask.fieldPaths=updatedBy`, {
+        method: "PATCH",
+        body: JSON.stringify({
+          fields: encodeFields({ googleEmail, updatedAt: new Date().toISOString(), updatedBy: actor.uid }),
+        }),
+      });
+    }
     return json({
       success: true,
       accessToken: exchanged.accessToken,
@@ -2399,6 +2413,10 @@ async function handleOneClickGoogle(request, env, actor, route) {
     });
   }
   if (route === "/one-click-google-disconnect") {
+    const secretPath = oauthSecretPathForSettings(settingsPath);
+    if (secretPath) {
+      await firestoreRequest(env, secretPath, { method: "DELETE" }).catch((e) => (e.status === 404 ? null : Promise.reject(e)));
+    }
     await firestoreRequest(env, settingsPath + "?updateMask.fieldPaths=spreadsheetId&updateMask.fieldPaths=photoFolderId&updateMask.fieldPaths=googleEmail&updateMask.fieldPaths=oneClickConnected&updateMask.fieldPaths=bridgeUrl&updateMask.fieldPaths=apiUrl&updateMask.fieldPaths=connectionMode&updateMask.fieldPaths=googleRefreshToken&updateMask.fieldPaths=googleAccessToken&updateMask.fieldPaths=googleAccessTokenExpiresAt&updateMask.fieldPaths=updatedAt&updateMask.fieldPaths=updatedBy", {
       method: "PATCH",
       body: JSON.stringify({
@@ -2476,7 +2494,12 @@ async function handleOneClickGoogle(request, env, actor, route) {
   }
 
   const hasExistingBridge = Boolean(String(existing.apiUrl || existing.bridgeUrl || "").trim());
-  const hasRefreshToken = Boolean(String(existing.googleRefreshToken || "").trim());
+  const secretPath = oauthSecretPathForSettings(settingsPath);
+  const secretDoc = secretPath
+    ? await firestoreRequest(env, secretPath).catch((error) => (error.status === 404 ? null : Promise.reject(error)))
+    : null;
+  const secretData = secretDoc ? decodeFields(secretDoc.fields || {}) : {};
+  const hasRefreshToken = Boolean(String(secretData.googleRefreshToken || existing.googleRefreshToken || "").trim());
   const workerBridgeUrl = actorTenantId
     ? `${new URL(request.url).origin}/client-sync-bridge/${encodeURIComponent(actorTenantId)}`
     : `${new URL(request.url).origin}/client-sync-bridge`;
